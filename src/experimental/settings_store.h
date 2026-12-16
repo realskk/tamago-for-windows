@@ -9,6 +9,7 @@
 #include "runtime_access.h"
 #include "shortcut_settings.h"
 #include "registration_shortcut.h"
+#include "registration_settings.h"
 extern "C" {
 #include "runtime_catalog.h"
 }
@@ -67,6 +68,20 @@ inline void write_new(const std::wstring& path, const std::string& text) {
     check(file != INVALID_HANDLE_VALUE, "Cannot create settings file"); DWORD wrote = 0;
     bool ok = WriteFile(file, text.data(), static_cast<DWORD>(text.size()), &wrote, nullptr) && wrote == text.size() && FlushFileBuffers(file);
     CloseHandle(file); if (!ok) DeleteFileW(path.c_str()); check(ok, "Cannot write settings file");
+}
+inline registration_settings::Snapshot save_registration_route(const registration_settings::Snapshot& before,
+        registration_settings::Mode mode,const std::wstring& temporary_base) {
+    auto bytes=registration_settings::serialize(mode);
+    const auto current=registration_settings::load(before.path,before.mode);
+    check(current.exists==before.exists&&current.bytes==before.bytes,"Registration settings changed. Reopen the dialog.");
+    std::filesystem::create_directories(std::filesystem::path(before.path).parent_path());
+    const auto stage=temporary_base+L".tmp",backup=temporary_base+L".registration.conf.bak";
+    write_new(stage,bytes);
+    const bool ok=before.exists?ReplaceFileW(before.path.c_str(),stage.c_str(),backup.c_str(),0,nullptr,nullptr)!=0
+        :MoveFileExW(stage.c_str(),before.path.c_str(),MOVEFILE_WRITE_THROUGH)!=0;
+    if(!ok)DeleteFileW(stage.c_str());
+    check(ok,"Cannot save registration.conf. Previous registration settings retained.");
+    return registration_settings::load(before.path);
 }
 struct RegistryValue {
     DWORD type = 0; std::vector<BYTE> data; bool exists = false;

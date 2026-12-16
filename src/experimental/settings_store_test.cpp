@@ -49,6 +49,26 @@ int main() {
             st::check(rejected&&reg::read_shortcut(key.c_str()).key==registration.key,"Invalid registration shortcut leaves settings unchanged");
         }
         st::check(sk::read(key.c_str()).excluded==rules.excluded&&wnn_learning_setting_at(key.c_str()),"Registration setting preserves backslash and learning");
+        namespace route=wnn::registration_settings;
+        wchar_t profile[32768]{};st::check(GetEnvironmentVariableW(L"USERPROFILE",profile,32768)>0,"Test profile exists");
+        const auto folder=std::filesystem::path(profile)/L"tmp"/L"codex"/(L"registration-route-test-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64()));
+        std::filesystem::create_directories(folder);
+        struct Cleanup {std::filesystem::path folder;~Cleanup(){std::error_code error;std::filesystem::remove_all(folder,error);}} cleanup{folder};
+        const auto route_path=(folder/L"registration.conf").wstring();
+        auto missing=route::load(route_path);
+        st::check(!missing.exists&&missing.mode==route::Mode::wnn_sync,"Missing route preserves legacy WnnSync");
+        auto local=st::save_registration_route(missing,route::Mode::local,(folder/L"save-1").wstring());
+        st::check(local.exists&&route::load(route_path).mode==route::Mode::local,"Direct route round trip");
+        auto synced=st::save_registration_route(local,route::Mode::wnn_sync,(folder/L"save-2").wstring());
+        bool stale=false;try{st::save_registration_route(local,route::Mode::local,(folder/L"save-stale").wstring());}catch(...){stale=true;}
+        st::check(stale&&route::load(route_path).mode==route::Mode::wnn_sync,"Stale route settings cannot overwrite a newer choice");
+        bool write_failed=false;try{st::save_registration_route(synced,route::Mode::local,(folder/L"missing"/L"stage").wstring());}catch(...){write_failed=true;}
+        st::check(write_failed&&route::load(route_path).mode==route::Mode::wnn_sync,"Failed route write retains previous settings");
+        st::check(route::parse("\xef\xbb\xbf# comment\r\nversion = 1\r\nword_registration = local\r\n")==route::Mode::local,"Route supports BOM, comments and CRLF");
+        for(const auto& bytes:{std::string("version=1\nword_registration=invalid\n"),std::string("version=1\nword_registration=local\nword_registration=wnn-sync\n"),std::string("version=2\nword_registration=local\n"),std::string("version=1\n"),std::string("version=1\nword_registration=local\nextra=yes\n"),std::string("version=1\nword_registration=local\n\0",35),std::string(4097,'x')}) {
+            bool invalid=false;try{route::parse(bytes);}catch(...){invalid=true;}st::check(invalid,"Invalid route does not silently choose a registration path");
+        }
+        st::check(sk::read(key.c_str()).excluded==rules.excluded&&wnn_learning_setting_at(key.c_str()),"Registration method leaves keyboard and learning settings intact");
         const std::string config="# comment\nversion=1\nserver=localhost:0\ndictionary_root=/dic/\nuser=alice\ncatalog=wnn.tsv\nfuzokugo=full.fzk\nparameters=2 10 2 45 100 200 5 1 40 -100 200 -100 200 80 200 200 200\n";
         const std::string tsv="sample\tpubdic/test.dic\t{user}/test.h\t1\t0\t1\n";
         auto edited=st::edit(config,"127.0.0.1:0","/new/","bob","new.tsv");

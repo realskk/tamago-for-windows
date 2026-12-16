@@ -20,10 +20,10 @@ AppId={{0B389081-A6A2-4FD5-9D72-F86168521578}
 AppName=Tamago for Windows
 PrivilegesRequired=admin
 DefaultDirName={autopf}\TamagoForWindows
-OutputBaseFilename=TamagoForWindows-Setup-0.1.6
+OutputBaseFilename=TamagoForWindows-Setup-0.1.7
 #endif
-AppVersion=0.1.6
-VersionInfoVersion=0.1.6.0
+AppVersion=0.1.7
+VersionInfoVersion=0.1.7.0
 AppPublisher=Tamago for Windows project
 ArchitecturesAllowed=x64os
 ArchitecturesInstallIn64BitMode=x64os

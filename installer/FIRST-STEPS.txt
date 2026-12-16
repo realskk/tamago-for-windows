@@ -1,4 +1,4 @@
-﻿Tamago for Windows 0.1.6
+﻿Tamago for Windows 0.1.7
 
 jserverで日本語変換を行なうWindows用IMEです。
 Windows 10/11 x64向けに、32bit・64bitアプリ用のIMEを導入します。
@@ -20,7 +20,9 @@ C-gで読みに戻り、読み入力中にもう一度C-gで取り消します�
 学習を有効にすると、次の新しい変換から確定結果の頻度を更新・保存します。
 
 単語を選択して左Ctrl+左Alt+dで登録画面を開けます。
-標準のud登録は、Ubuntu-24.04のWSL上で起動済みのwnn-sync/Emacsを前提とします。
+設定画面の「単語登録の方法…」で、udへ直接登録するか、WnnSync経由にするかを選べます。
+直接登録にはEmacs・WSL・WnnSyncは不要です。初回設定は直接登録、既存環境の更新ではWnnSync経由を維持します。
+WnnSync経由を選ぶ場合だけ、Ubuntu-24.04のWSL上で起動済みのwnn-sync/Emacsが必要です。
 Wnn利用者名と一致するWSL利用者、~/emacs30/bin/emacsclient、
 %USERPROFILE%\emacsserver\server、同じloopback jserverとudへの接続が必要です。
 Emacsやwnn-syncを自動導入・起動する機能はありません。
@@ -35,7 +37,11 @@ C-\のアプリ除外や単語登録キーは、設定画面で変更できま�
 
 削除はWindowsの「インストールされているアプリ」から行います。
 利用者設定・辞書・頻度は削除しません。
+登録方法：%APPDATA%\wnn-win-ime\registration.conf（word_registration=local または wnn-sync）
 設定：%APPDATA%\wnn-win-ime\
 対応ソース・ビルド資料・ライセンス：導入版フォルダーのsources.zip
 
 本製品はコード署名していません。Tamago/Wnn開発元による公式Windows版ではありません。
+
+次回の更新はGitHub ReleasesからSetup.exeをダウンロードして実行できます。
+https://github.com/realskk/tamago-for-windows/releases/latest

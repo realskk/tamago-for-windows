@@ -1,4 +1,4 @@
-Tamago for Windows 0.1.6 — complete source kit
+Tamago for Windows — complete source kit
 
 project/ contains the project, documentation and licences.
 upstream/freewnn/ contains FreeWnn client sources with windows.patch applied.

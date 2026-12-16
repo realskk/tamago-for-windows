@@ -17,10 +17,11 @@ namespace st = wnn::settings;
 namespace fs = std::filesystem;
 namespace {
 enum { period_id=101, comma_id, learning_id, preview_id, input_save_id,
-    server_id, root_id, user_id, catalog_id, import_id, validate_id, connect_id, config_save_id, status_id, enable_id, shortcuts_id, registration_keys_id, register_word_id };
+    server_id, root_id, user_id, catalog_id, import_id, validate_id, connect_id, config_save_id, status_id, enable_id, shortcuts_id, registration_keys_id, register_word_id, registration_route_id };
 enum { shortcut_terminal=301, shortcut_emacs, shortcut_x_emacs, shortcut_all, shortcut_names, registration_enabled, registration_chord };
 struct App {
     bool registration_settings=false;
+    HWND route_window=nullptr;wnn::registration_settings::Snapshot route_snapshot;
     HWND window = nullptr, shortcuts_window = nullptr;
     std::wstring config, directory, import_path;
     std::string original, tsv, original_tsv;
@@ -101,6 +102,8 @@ void import_catalog() {
 }
 void save_config() {
     auto c = checked(); auto& a = app();
+    const bool first_setup=!a.config_exists;
+    auto initial_route=first_setup?wnn::registration_settings::load(wnn::registration_settings::default_path(),wnn::registration_settings::Mode::local):wnn::registration_settings::Snapshot{};
     // 読込後に別の設定ツールで変更された場合は、上書きせず開き直してもらう。
     st::check(fs::exists(a.config) == a.config_exists && (!a.config_exists || st::read(a.config, WNN_CONFIG_LIMIT) == a.original), "Configuration changed since opening. Reopen settings.");
     if (a.config_exists) {
@@ -123,6 +126,8 @@ void save_config() {
     if (!ok) DeleteFileW(stage.c_str());
     st::check(ok, "Cannot replace configuration file. Previous configuration was retained.");
     a.original = updated; a.original_tsv = a.tsv; a.config_exists = true; a.import_path.clear();
+    if(first_setup&&!initial_route.exists)
+        st::save_registration_route(initial_route,wnn::registration_settings::Mode::local,work()+L"\\"+unique());
     set(catalog_id, (fs::path(a.directory) / st::wide(name)).wstring());
     status(L"接続・辞書設定を保存しました。次の新しい変換から反映します。");
 }
@@ -237,6 +242,43 @@ void open_shortcuts(bool registration=false) {
     st::check(window!=nullptr,"Cannot open shortcut settings");EnableWindow(app().window,FALSE);
     if(!app().testing) {ShowWindow(window,SW_SHOW);SetFocus(shortcut_item(shortcut_terminal));}
 }
+LRESULT CALLBACK registration_route_procedure(HWND window,UINT message,WPARAM w,LPARAM l) {
+    try {
+        if(message==WM_COMMAND) {
+            if(LOWORD(w)==IDOK) {
+                const auto selected=SendMessageW(GetDlgItem(window,401),CB_GETCURSEL,0,0);
+                st::check(selected==0||selected==1,"Select a registration method.");
+                app().route_snapshot=st::save_registration_route(app().route_snapshot,
+                    static_cast<wnn::registration_settings::Mode>(selected),work()+L"\\"+unique());
+                status(L"単語登録方法を保存しました。次に開く登録画面から反映します。");
+                DestroyWindow(window);return 0;
+            }
+            if(LOWORD(w)==IDCANCEL){DestroyWindow(window);return 0;}
+        }
+        if(message==WM_DESTROY){app().route_window=nullptr;EnableWindow(app().window,TRUE);if(!app().testing)SetForegroundWindow(app().window);return 0;}
+    }catch(const std::exception& e){error(e);return 0;}
+    return DefWindowProcW(window,message,w,l);
+}
+void open_registration_route() {
+    if(app().route_window){SetForegroundWindow(app().route_window);return;}
+    app().route_snapshot=wnn::registration_settings::load(wnn::registration_settings::default_path(),
+        app().config_exists?wnn::registration_settings::Mode::wnn_sync:wnn::registration_settings::Mode::local);
+    auto window=CreateWindowExW(WS_EX_DLGMODALFRAME|WS_EX_CONTROLPARENT,L"WnnImeRegistrationRoute",L"Tamago for Windows の単語登録方法",
+        WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU,CW_USEDEFAULT,CW_USEDEFAULT,620,250,app().window,nullptr,GetModuleHandleW(nullptr),nullptr);
+    st::check(window!=nullptr,"Cannot open registration settings.");app().route_window=window;
+    auto add=[&](const wchar_t* cls,const wchar_t* label,DWORD style,int id,int x,int y,int width,int height){
+        auto control=CreateWindowExW(0,cls,label,WS_CHILD|WS_VISIBLE|style,x,y,width,height,window,reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)),GetModuleHandleW(nullptr),nullptr);
+        st::check(control!=nullptr,"Cannot create registration settings control.");SendMessageW(control,WM_SETFONT,reinterpret_cast<WPARAM>(GetStockObject(DEFAULT_GUI_FONT)),TRUE);return control;};
+    add(L"STATIC",L"udへの単語登録方法",0,0,20,15,550,24);
+    auto combo=add(L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_TABSTOP,401,20,44,560,100);
+    SendMessageW(combo,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(L"設定したjserverへ直接登録・保存する"));
+    SendMessageW(combo,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(L"WnnSync経由で登録する（既存Emacsが必要）"));
+    SendMessageW(combo,CB_SETCURSEL,static_cast<unsigned>(app().route_snapshot.mode),0);
+    add(L"STATIC",L"ほかの辞書はjserverへ直接登録します。設定は registration.conf に保存します。",0,0,20,85,560,42);
+    add(L"STATIC",L"変更は次に開く単語登録画面から反映されます。",0,0,20,122,560,24);
+    add(L"BUTTON",L"保存",WS_TABSTOP|BS_DEFPUSHBUTTON,IDOK,300,160,130,30);add(L"BUTTON",L"キャンセル",WS_TABSTOP,IDCANCEL,450,160,130,30);
+    EnableWindow(app().window,FALSE);if(!app().testing){ShowWindow(window,SW_SHOW);SetFocus(combo);}
+}
 void create_controls() {
     control(L"STATIC",L"日本語入力",0,0,20,15,500,24);
     control(L"STATIC",L"句点（.）",0,0,25,48,100,24);
@@ -264,6 +306,7 @@ void create_controls() {
     control(L"BUTTON",L"TSVを選択…",WS_TABSTOP,import_id,25,408,135,30);
     control(L"BUTTON",L"設定を検査",WS_TABSTOP,validate_id,175,408,130,30);
     control(L"BUTTON",L"TCP接続を確認",WS_TABSTOP,connect_id,320,408,135,30);
+    control(L"BUTTON",L"単語登録の方法…",WS_TABSTOP,registration_route_id,25,452,250,30);
     control(L"BUTTON",L"接続・辞書を保存",WS_TABSTOP,config_save_id,420,452,180,30);
     control(L"STATIC",L"",0,status_id,25,502,575,65);
     control(L"BUTTON",L"このユーザーでIMEを有効化",WS_TABSTOP,enable_id,25,577,310,30);
@@ -283,6 +326,7 @@ LRESULT CALLBACK procedure(HWND window, UINT message, WPARAM w, LPARAM l) {
             }
             if(id==shortcuts_id) open_shortcuts();
             if(id==registration_keys_id) open_shortcuts(true);
+            if(id==registration_route_id) open_registration_route();
             if(id==register_word_id) {
                 st::check(wnn::broker::normal_runtime_context(),u8"普段のユーザーの通常権限で開いてください。");
                 const auto broker=wnn::broker::installed_broker();st::check(wnn::broker::protected_runtime_path(broker),"Installed IME location could not be verified.");
@@ -331,6 +375,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,LPWSTR arguments,int show) {
     CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);
     WNDCLASSW c{};c.hIcon=LoadIconW(instance,MAKEINTRESOURCEW(101));c.lpfnWndProc=procedure;c.hInstance=instance;c.lpszClassName=L"WnnImeSettings";c.hCursor=LoadCursor(nullptr,IDC_ARROW);c.hbrBackground=reinterpret_cast<HBRUSH>(COLOR_BTNFACE+1);
     RegisterClassW(&c);
+    WNDCLASSW route=c;route.lpfnWndProc=registration_route_procedure;route.lpszClassName=L"WnnImeRegistrationRoute";RegisterClassW(&route);
     WNDCLASSW shortcut=c;shortcut.lpfnWndProc=shortcuts_procedure;shortcut.lpszClassName=L"WnnImeShortcuts";RegisterClassW(&shortcut);
     HWND window=CreateWindowExW(WS_EX_CONTROLPARENT,c.lpszClassName,L"Tamago for Windows の設定",WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX,CW_USEDEFAULT,CW_USEDEFAULT,650,670,nullptr,nullptr,instance,nullptr);
     if(testing && window) {
@@ -362,6 +407,10 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,LPWSTR arguments,int show) {
             st::check(wnn::registration::read_shortcut(app().registry.c_str()).key==L"C-M-f","Registration shortcut UI saves independently");
             st::check(wnn::shortcuts::read(app().registry.c_str()).excluded==3,"Registration shortcut preserves backslash rules");
 
+            open_registration_route();
+            st::check(SendMessageW(GetDlgItem(app().route_window,401),CB_GETCURSEL,0,0)==0,"Fresh setup defaults to direct registration");
+            SendMessageW(app().route_window,WM_COMMAND,MAKEWPARAM(IDCANCEL,BN_CLICKED),0);
+            st::check(!wnn::registration_settings::load(wnn::registration_settings::default_path()).exists,"Cancel registration method writes nothing");
             bool missing_rejected=false;
             try { checked(); } catch(const std::exception& e) {
                 missing_rejected=std::string(e.what()).find(u8"TSVを選択")!=std::string::npos;
@@ -379,11 +428,19 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,LPWSTR arguments,int show) {
             save_config();
             st::check(st::read(source,WNN_TSV_LIMIT)==sample,"Import does not modify the original TSV");
             DeleteFileW(source.c_str());DeleteFileW(invalid.c_str());
+            st::check(wnn::registration_settings::load(wnn::registration_settings::default_path()).mode==wnn::registration_settings::Mode::local,"First configuration persists direct registration");
+            open_registration_route();SendMessageW(GetDlgItem(app().route_window,401),CB_SETCURSEL,1,0);
+            SendMessageW(app().route_window,WM_COMMAND,MAKEWPARAM(IDOK,BN_CLICKED),0);
+            st::check(!app().test_failed && wnn::registration_settings::load(wnn::registration_settings::default_path()).mode==wnn::registration_settings::Mode::wnn_sync,"Registration method UI saves WnnSync mode");
             auto bytes=st::read(app().config,WNN_CONFIG_LIMIT);
             auto loaded=st::validate(bytes,app().tsv);
             st::check(std::string(loaded.catalog).find("dictionaries-")==0,"UI imported TSV and switched configuration");
             load(); set(server_id,L"localhost:1"); save_config();
             st::check(st::read(app().config,WNN_CONFIG_LIMIT).find("server=localhost:1")!=std::string::npos,"UI saved connection change");
+            st::check(wnn::registration_settings::load(wnn::registration_settings::default_path()).mode==wnn::registration_settings::Mode::wnn_sync,"Connection save preserves registration mode");
+            auto route_file=wnn::registration_settings::default_path();DeleteFileW(route_file.c_str());
+            open_registration_route();st::check(SendMessageW(GetDlgItem(app().route_window,401),CB_GETCURSEL,0,0)==1,"Legacy configuration without registration.conf keeps WnnSync");
+            SendMessageW(app().route_window,WM_COMMAND,MAKEWPARAM(IDCANCEL,BN_CLICKED),0);
             auto last=st::read(app().config,WNN_CONFIG_LIMIT);
             set(server_id,L"invalid"); bool rejected=false;
             try { save_config(); } catch(...) { rejected=true; }
@@ -398,6 +455,6 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,LPWSTR arguments,int show) {
         DestroyWindow(window); RegDeleteTreeW(HKEY_CURRENT_USER,app().registry.c_str()); fs::remove_all(test_folder);
         CoUninitialize();CloseHandle(mutex);return app().test_failed ? 1 : 0;
     }
-    if(window) { ShowWindow(window,show);SetForegroundWindow(window); MSG message{};while(GetMessageW(&message,nullptr,0,0)>0) if(!(app().shortcuts_window && IsDialogMessageW(app().shortcuts_window,&message)) && !IsDialogMessageW(window,&message)) { TranslateMessage(&message);DispatchMessageW(&message); } }
+    if(window) { ShowWindow(window,show);SetForegroundWindow(window); MSG message{};while(GetMessageW(&message,nullptr,0,0)>0) if(!(app().route_window && IsDialogMessageW(app().route_window,&message)) && !(app().shortcuts_window && IsDialogMessageW(app().shortcuts_window,&message)) && !IsDialogMessageW(window,&message)) { TranslateMessage(&message);DispatchMessageW(&message); } }
     CoUninitialize();CloseHandle(mutex);return window ? 0 : 1;
 }

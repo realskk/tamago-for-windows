@@ -1,0 +1,4 @@
+# ud registration route; reopen the registration dialog after changes.
+version=1
+word_registration=local
+# Alternatively: word_registration=wnn-sync

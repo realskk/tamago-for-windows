@@ -48,7 +48,7 @@ foreach($sandbox in @($false,$true)) {
  & $Compiler @options $script
  if($LASTEXITCODE){throw 'Inno Setup compilation failed.'}
 }
-$exe=Join-Path $output 'TamagoForWindows-Setup-0.1.6.exe'
+$exe=Join-Path $output 'TamagoForWindows-Setup-0.1.7.exe'
 $report=[ordered]@{version=$version; payload=$payload; setup=$exe; setup_sha256=(Get-FileHash -LiteralPath $exe).Hash.ToLowerInvariant(); source_archive_sha256=$SourceArchiveSha256; sandbox=(Join-Path $output 'TamagoForWindows-Sandbox.exe'); production_setup_executed=$false}
 [IO.File]::WriteAllText((Join-Path $output 'distribution-release.json'),($report | ConvertTo-Json),[Text.UTF8Encoding]::new($false))
 $report | ConvertTo-Json

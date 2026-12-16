@@ -72,7 +72,7 @@ void submit() {
     }
     if(!app.task->submit(r::apply,0,std::move(payload),60000))return;
     app.busy=app.submitted=true;app.reading_length=static_cast<unsigned>(reading.size());app.surface_length=static_cast<unsigned>(surface.size());app.target=target;app.position=app.details[pos].index;
-    enabled(false);status(app.preview?L"画面確認中です。辞書には登録しません。":app.form.dictionaries[target].id==L"ud"?L"登録・保存し、共有先への送信を依頼しています…":L"この端末の辞書に登録・保存しています…");
+    enabled(false);status(app.preview?L"画面確認中です。辞書には登録しません。":r::sync_target(app.form,target)?L"WnnSync経由で登録・保存し、共有先への送信を依頼しています…":L"設定したjserverの辞書に直接登録・保存しています…");
 }
 void poll() {
     if(!app.task)return;auto reply=app.task->take();if(!reply)return;
@@ -83,7 +83,7 @@ void poll() {
             for(const auto& value:app.form.dictionaries)SendMessageW(item(target_id),CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value.id.c_str()));
             SendMessageW(item(target_id),CB_SETCURSEL,app.form.target,0);fill_groups();
             EnableWindow(item(IDOK),TRUE);
-            status(app.preview?L"画面確認用です。読み・品詞を指定し、Enter / C-m で操作を確認できます。辞書は変更しません。":L"読みと品詞を指定してください。udはwnn-syncを通して共有し、ほかの辞書は端末内に保存します。");
+            status(app.preview?L"画面確認用です。読み・品詞を指定し、Enter / C-m で操作を確認できます。辞書は変更しません。":app.form.mode==r::RegistrationMode::wnn_sync?L"udはWnnSync経由で登録します。ほかの辞書は設定したjserverへ直接登録します。":L"設定したjserverの辞書へ直接登録・保存します。WnnSyncは呼び出しません。");
         }catch(const std::exception& error){status(wide(error.what()));app.task.reset();}
         return;
     }
@@ -160,7 +160,7 @@ LRESULT CALLBACK procedure(HWND window,UINT message,WPARAM w,LPARAM l) {
 int worker(bool fixture,bool lost_ack=false) {
     if(_setmode(_fileno(stdin),_O_BINARY)<0||_setmode(_fileno(stdout),_O_BINARY)<0)return 1;
     std::unique_ptr<wnn_registration,decltype(&wnn_registration_close)> context(nullptr,wnn_registration_close);
-    uint32_t next=1;bool prepared=false,used=false;
+    uint32_t next=1;bool prepared=false,used=false;r::RegistrationMode registration_mode=r::RegistrationMode::wnn_sync;
     for(;;) {
         uint32_t h[7];if(fread(h,4,7,stdin)!=7)return 0;
         if(h[0]!=s::magic||h[1]!=s::version||h[2]>2048||h[2]%4||h[3]!=next++||h[5]||h[6])return 1;
@@ -169,10 +169,11 @@ int worker(bool fixture,bool lost_ack=false) {
         if(h[4]==r::metadata&&!prepared&&data.empty()) {
             if(fixture)output=r::fixture_metadata();
             else {
+                registration_mode=wnn::registration_settings::load(wnn::registration_settings::default_path()).mode;
                 char error[512]{};context.reset(wnn_registration_open(error,sizeof(error)));
                 if(!context)code=1;
                 else {
-                    s::number(output,wnn_registration_dictionary_count(context.get()));
+                    s::number(output,2);s::number(output,static_cast<unsigned>(registration_mode));s::number(output,wnn_registration_dictionary_count(context.get()));
                     for(unsigned i=0;i<wnn_registration_dictionary_count(context.get());i++) {
                         if(!wnn_registration_prepare(context.get(),i)){code=1;output.clear();break;}
                         r::string(output,wide(wnn_registration_dictionary(context.get(),i)));
@@ -191,8 +192,9 @@ int worker(bool fixture,bool lost_ack=false) {
                 if(target<form.dictionaries.size()&&pos<form.dictionaries[target].positions.size()&&!form.dictionaries[target].positions[pos].category()&&r::valid_text(reading)&&r::valid_text(surface,true))result={WNN_REG_SAVED,0,0,1,0};
             }else {
                 const char* dictionary=wnn_registration_dictionary(context.get(),target);
-                if(dictionary&&strcmp(dictionary,"ud")==0)result=wnn::registration_bridge::submit(context.get(),target,pos,reading,surface);
-                else result=wnn_registration_add(context.get(),target,pos,reading.c_str(),surface.c_str());
+                result=r::dispatch(registration_mode,dictionary,
+                    [&]{return wnn_registration_add(context.get(),target,pos,reading.c_str(),surface.c_str());},
+                    [&]{return wnn::registration_bridge::submit(context.get(),target,pos,reading,surface);});
             }
             const auto* p=reinterpret_cast<const BYTE*>(&result);output.assign(p,p+sizeof(result));
         }else code=1;
@@ -262,12 +264,20 @@ int test() {
     if(WaitForSingleObject(child.value,5000)!=WAIT_OBJECT_0){TerminateProcess(child.value,1);return 23;}
     DWORD exit=1;if(!GetExitCodeProcess(child.value,&exit)||exit)return 24;
     auto form=r::parse(r::fixture_metadata());if(form.dictionaries[form.target].id!=L"ud"||form.dictionaries[0].positions[1].name!=L"名詞")return 1;
+    if(!r::sync_target(form,0)||r::sync_target(form,1)||r::parse(r::fixture_metadata(r::RegistrationMode::local)).mode!=r::RegistrationMode::local)return 34;
+    int direct_calls=0,sync_calls=0;
+    auto direct=[&]{++direct_calls;return wnn_registration_result{WNN_REG_SAVED,0,1,1,0};};
+    auto sync=[&]{++sync_calls;return wnn_registration_result{WNN_REG_SYNC_UNAVAILABLE,0,-1,0,0};};
+    if(r::dispatch(r::RegistrationMode::local,"ud",direct,sync).status!=WNN_REG_SAVED||direct_calls!=1||sync_calls)return 35;
+    if(r::dispatch(r::RegistrationMode::wnn_sync,"ud",direct,sync).status!=WNN_REG_SYNC_UNAVAILABLE||direct_calls!=1||sync_calls!=1)return 36;
+    if(r::dispatch(r::RegistrationMode::wnn_sync,"other",direct,sync).status!=WNN_REG_SAVED||direct_calls!=2||sync_calls!=1)return 37;
+    bool bad_mode=false;try{auto bytes=r::fixture_metadata(static_cast<r::RegistrationMode>(2));r::parse(bytes);}catch(...){bad_mode=true;}if(!bad_mode)return 38;
     const auto groups=r::groups(form.dictionaries[0]);const auto details=r::details(form.dictionaries[0],groups[0].index);
     if(groups.size()!=9||details.size()!=5||details[1].label!=L"サ行(する)&名詞"||details[1].index!=2)return 13;
     if(r::details(form.dictionaries[1],groups[1].index).size()!=4)return 14;
     auto nested=form.dictionaries[0];const auto parent=static_cast<unsigned>(nested.positions.size());nested.positions.push_back({0,L"下位/"});nested.positions.push_back({parent,L"試験"});
     if(r::details(nested,0).back().label!=L"下位 / 試験")return 15;
-    bool invalid=false;try{auto bytes=s::numbers({1});r::string(bytes,L"ud");s::number(bytes,1);s::number(bytes,0);r::string(bytes,L"名詞");r::parse(bytes);}catch(...){invalid=true;}if(!invalid)return 16;
+    bool invalid=false;try{auto bytes=s::numbers({2,1,1});r::string(bytes,L"ud");s::number(bytes,1);s::number(bytes,0);r::string(bytes,L"名詞");r::parse(bytes);}catch(...){invalid=true;}if(!invalid)return 16;
     if(!r::request(0,2,L"しけん",L"試験").size()||!r::request(0,0,L"bad text",L"試験").empty()||r::valid_text(std::wstring(129,L'a')))return 2;
     if(r::request(0,0,L"わーど",L"Wnn Word").empty()||r::valid_text(L" ",true))return 12;
     bool rejected=false;try{auto bytes=r::fixture_metadata();bytes.push_back(0);r::parse(bytes);}catch(...){rejected=true;}if(!rejected)return 3;

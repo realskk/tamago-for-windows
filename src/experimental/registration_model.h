@@ -2,6 +2,7 @@
 #pragma once
 #include "session_client.h"
 #include "word_registration.h"
+#include "registration_settings.h"
 namespace wnn::registration {
 constexpr uint32_t metadata=session::registration_metadata,apply=session::registration_apply;
 inline bool valid_text(const std::wstring& text,bool surface=false) {
@@ -26,9 +27,21 @@ inline void string(session::Bytes& out,const std::wstring& text) {
 }
 struct Pos {unsigned parent;std::wstring name;bool category()const{return !name.empty()&&name.back()==L'/';}};
 struct Dictionary {std::wstring id;std::vector<Pos> positions;};
-struct Form {std::vector<Dictionary> dictionaries;unsigned target=0;};
+using RegistrationMode=registration_settings::Mode;
+struct Form {std::vector<Dictionary> dictionaries;unsigned target=0;RegistrationMode mode=RegistrationMode::wnn_sync;};
+inline bool sync_target(const Form& form,unsigned target) {
+    return target<form.dictionaries.size()&&form.mode==RegistrationMode::wnn_sync&&form.dictionaries[target].id==L"ud";
+}
+template<class Direct,class Sync>
+wnn_registration_result dispatch(RegistrationMode mode,const char* dictionary,Direct direct,Sync sync) {
+    if(mode!=RegistrationMode::local&&mode!=RegistrationMode::wnn_sync)throw std::runtime_error("Invalid registration mode");
+    // Exactly one path: failure/unknown from Sync is never retried through Direct.
+    if(mode==RegistrationMode::wnn_sync&&dictionary&&std::strcmp(dictionary,"ud")==0)return sync();
+    return direct();
+}
 inline Form parse(const session::Bytes& bytes) {
-    Reader r{bytes};Form form;auto n=r.number();if(!n||n>64)throw std::runtime_error("No writable dictionary");
+    Reader r{bytes};Form form;if(r.number()!=2)throw std::runtime_error("Invalid registration metadata version");
+    auto mode=r.number();if(mode>1)throw std::runtime_error("Invalid registration mode");form.mode=static_cast<RegistrationMode>(mode);auto n=r.number();if(!n||n>64)throw std::runtime_error("No writable dictionary");
     for(unsigned i=0;i<n;i++) {
         Dictionary dictionary;dictionary.id=r.string();
         if(dictionary.id.empty()||dictionary.id.size()>63)throw std::runtime_error("Invalid dictionary id");
@@ -76,7 +89,7 @@ inline session::Bytes request(unsigned target,unsigned pos,const std::wstring& r
     auto result=session::numbers({target,pos});string(result,reading);string(result,surface);while(result.size()%4)result.push_back(0);return result;
 }
 // Static synthetic UI fixture; production choices always come from jserver.
-inline session::Bytes fixture_metadata() {
+inline session::Bytes fixture_metadata(RegistrationMode mode=RegistrationMode::wnn_sync) {
     const Pos nodes[]={
         {WNN_REG_POS_ROOT,L"普通名詞/"},
         {0,L"名詞"},
@@ -148,7 +161,7 @@ inline session::Bytes fixture_metadata() {
         {61,L"開括弧"},
         {61,L"付属語"},
     };
-    auto out=session::numbers({2});
+    auto out=session::numbers({2,static_cast<unsigned>(mode),2});
     for(const auto* id:{L"ud",L"other"}) {
         string(out,id);session::number(out,static_cast<unsigned>(std::size(nodes)));
         for(const auto& node:nodes){session::number(out,node.parent);string(out,node.name);}
