@@ -18,7 +18,11 @@
   "product_version_resources_x64_x86_verified": true,
   "code_signed": false,
   "production_installed": false,
-  "github_published": false,
-  "dokuwiki_published": false,
-  "taskbar_icon": "chooser confirmed on prior candidate; taskbar remains Japanese text on one environment; deferred until next normal reboot"
+  "github_published": true,
+  "dokuwiki_published": true,
+  "taskbar_icon": "chooser confirmed on prior candidate; taskbar remains Japanese text on one environment; deferred until next normal reboot",
+  "github_release_url": "https://github.com/realskk/tamago-for-windows/releases/tag/v0.1.8",
+  "anonymous_downloads_verified": true,
+  "dokuwiki_revision": 1035,
+  "dokuwiki_sha256": "c2d59e518b9836b739f37ac51372a4898c6a95a7741e49339c8649978017bf97"
 }
