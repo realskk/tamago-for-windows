@@ -1,0 +1,9 @@
+{
+  "name": "FreeWnn",
+  "version": "1.1.1-a021",
+  "archive": "https://ftp.iij.ad.jp/pub/sourceforge.jp/freewnn/17724/FreeWnn-1.1.1-a021.tar.bz2",
+  "sha256": "df9523b2eea7cbc94d9d01c19a01394abe3b648c5ec3f1259adac06fc8ecbb86",
+  "patch": "windows.patch",
+  "scope": "Japanese client core; experimental Windows x64 port",
+  "license": "LGPL-2.0-or-later; see upstream file headers and COPYING.LIB"
+}

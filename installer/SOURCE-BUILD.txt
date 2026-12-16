@@ -1,0 +1,24 @@
+Tamago for Windows 0.1.6 — complete source kit
+
+project/ contains the project, documentation and licences.
+upstream/freewnn/ contains FreeWnn client sources with windows.patch applied.
+upstream/libime2/ contains the pinned unmodified libIME2 source.
+CMake applies the additional libIME2 declaration during configuration.
+source-files.json lists SHA256 for every supplied source file.
+
+See project/BUILDING.md for the complete Windows/MSVC build instructions.
+Use an x64 or x86 Visual Studio Developer PowerShell as appropriate:
+
+cmake -S project -B build-x64 -G Ninja -DCMAKE_BUILD_TYPE=Debug -DWNN_SOURCE=C:/absolute/source-kit/upstream/freewnn -DFETCHCONTENT_SOURCE_DIR_WNN_LIBIME2=C:/absolute/source-kit/upstream/libime2
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File project/scripts/windows/set-ninja-msvc-prefix.ps1 -BuildRoot build-x64
+cmake --build build-x64
+ctest --test-dir build-x64 --output-on-failure
+
+Run the prefix script after every configure. Do not build x64 and x86
+concurrently because CMake updates a shared dependency header.
+No registration, server launch or live dictionary changes occur by building.
+
+The new IME/backend/settings/registration code is LGPL-2.1-or-later.
+The separate word-motion calculator is GPL-3.0-or-later.
+See project/LICENSE, project/THIRD-PARTY.org and the upstream licences.
+Dictionaries, frequency data, credentials and user logs are not included.

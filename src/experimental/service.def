@@ -1,0 +1,4 @@
+LIBRARY wnn_experimental_ime
+EXPORTS
+    DllGetClassObject PRIVATE
+    DllCanUnloadNow PRIVATE

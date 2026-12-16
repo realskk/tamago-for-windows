@@ -1,0 +1,10 @@
+# UTF-8. Changes take effect at the next conversion session.
+version=1
+# Wnn server notation: host:display (TCP port = 22273 + display).
+server=127.0.0.1:0
+dictionary_root=/usr/share/wnn/ja_JP/dic/
+user=wnnuser
+# File beside this configuration; copy the original TSV without editing it.
+catalog=wnn-dictionaries.tsv
+fuzokugo=pubdic/full.fzk
+parameters=2 10 2 45 100 200 5 1 40 -100 200 -100 200 80 200 200 200

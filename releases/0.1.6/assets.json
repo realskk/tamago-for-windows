@@ -1,0 +1,23 @@
+{
+  "version": "0.1.6",
+  "release_id": "5649428f9aa67e608147c01bdca4c61a1e860dab058bdb742f9ef746f07053f1",
+  "assets": {
+    "TamagoForWindows-Setup-0.1.6.exe": "0b821522d68d1433ca4cdc9d6bdb0ab8bcd680cfdfc4b9bcaa69652e458a9f01",
+    "TamagoForWindows-Sources-0.1.6.zip": "a005f24ff20273d886fef43fc6f16444150ff46814312f774d52d7b0a1c85c44"
+  },
+  "native_tests": {
+    "x64_passed": 46,
+    "x64_skipped": 1,
+    "x86_passed": 42,
+    "x86_skipped": 1
+  },
+  "word_motion_python_tests_passed": 5,
+  "source_kit_files_verified": 540,
+  "installer_synthetic_tests_passed": true,
+  "inno_sandbox_install_hash_uninstall_passed": true,
+  "code_signed": false,
+  "production_installed": false,
+  "github_published": false,
+  "dokuwiki_published": false,
+  "taskbar_icon": "chooser confirmed on prior candidate; taskbar remains Japanese text on one environment; deferred until next normal reboot"
+}

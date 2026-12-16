@@ -1,0 +1,121 @@
+#+title: Experimental IME third-party sources
+
+* libIME2
+- Author: Hong Jen Yee (PCMan) and contributors.
+- Source: https://github.com/EasyIME/libIME2
+- Fixed commit: 70d41ec0a901df1b4f470683d801ff84e50a8016
+- Source archive:
+  https://codeload.github.com/EasyIME/libIME2/tar.gz/70d41ec0a901df1b4f470683d801ff84e50a8016
+- SHA256: 35531cbdfa19199c7263def3d1ddba3d47696b8e35dd562954b61676e96677ee
+- Source headers specify GNU Library General Public License version 2 or later;
+  the repository includes GNU Lesser General Public License version 2.1 text.
+- The pinned source is built as a static library for this prototype.
+- Local extension (2026-12-06): CMakeLists.txt adds the non-virtual
+  commitCompositionChecked declaration to TextService.h idempotently.
+  src/experimental/checked_commit.cpp implements the additional method under
+  LGPL-2.1-or-later. Upstream's existing methods are retained.
+- The additional API checks text write, context identity, composition identity,
+  cursor update and EndComposition results before reporting successful completion.
+- The upstream registration helpers are not called by this prototype.
+- libIME2-LICENSE.txt accompanies the experimental installation.
+- The new experimental service and registration code is LGPL-2.1-or-later.
+  Its source is in src/experimental in this project.
+
+* FreeWnn (experimental Windows client port)
+- Upstream: FreeWnn 1.1.1-a021.
+- Archive: https://ftp.iij.ad.jp/pub/sourceforge.jp/freewnn/17724/FreeWnn-1.1.1-a021.tar.bz2
+- SHA256: df9523b2eea7cbc94d9d01c19a01394abe3b648c5ec3f1259adac06fc8ecbb86
+- Client source headers specify LGPL version 2 or later; retain upstream COPYING.LIB.
+- Upstream client sources are extracted only into temporary build directories.
+- Local modifications: experiments/libwnn/windows.patch.
+- Build and scope: LIBWNN-PORT.org.
+- The new experimental package uses the port in wnn_backend.exe, a separate process.
+- The TSF DLL does not link libwnn directly.
+- libwnn-LICENSE.txt accompanies the experimental installation.
+- Original client sources, the Windows patch and build instructions are available via LIBWNN-PORT.org.
+- The new backend and asynchronous client sources are LGPL-2.1-or-later.
+
+- experiments/libwnn/dictionary_policy.c follows the update order and down-list
+  deduplication in FreeWnn Wnn/jlib/jl.c (jl_update_hindo), adding per-dictionary
+  permission filtering and separate file-ID saves. This local code and its
+  isolated policy probe are LGPL-2.1-or-later; the upstream client license is retained.
+
+* IAccessible2 text interface declarations
+Source: https://github.com/LinuxA11y/IAccessible2/blob/master/api/AccessibleText.idl
+Only the COM interface declarations and related types are adapted in src/experimental/ia2_text.h.
+SHA256 of upstream AccessibleText.idl: 5705c62142023c08b442880f5a2b621664829c5f9c9582c6691ff7b7e2522ee1
+
+/*************************************************************************
+ *
+ *  File Name (AccessibleText.idl)
+ *
+ *  IAccessible2 IDL Specification
+ *
+ *  Copyright (c) 2007, 2013 Linux Foundation
+ *  Copyright (c) 2006 IBM Corporation
+ *  Copyright (c) 2000, 2006 Sun Microsystems, Inc.
+ *  All rights reserved.
+ *
+ *
+ *  Redistribution and use in source and binary forms, with or without
+ *  modification, are permitted provided that the following conditions
+ *  are met:
+ *
+ *   1. Redistributions of source code must retain the above copyright
+ *      notice, this list of conditions and the following disclaimer.
+ *
+ *   2. Redistributions in binary form must reproduce the above
+ *      copyright notice, this list of conditions and the following
+ *      disclaimer in the documentation and/or other materials
+ *      provided with the distribution.
+ *
+ *   3. Neither the name of the Linux Foundation nor the names of its
+ *      contributors may be used to endorse or promote products
+ *      derived from this software without specific prior written
+ *      permission.
+ *
+ *  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND
+ *  CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ *  INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+ *  MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ *  DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ *  CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+ *  SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+ *  NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+ *  LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+ *  HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ *  CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ *  OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
+ *  EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ *
+ *  This BSD License conforms to the Open Source Initiative "Simplified
+ *  BSD License" as published at:
+ *  http://www.opensource.org/licenses/bsd-license.php
+ *
+ *  IAccessible2 is a trademark of the Linux Foundation. The IAccessible2
+ *  mark may be used in accordance with the Linux Foundation Trademark
+ *  Policy to indicate compliance with the IAccessible2 specification.
+ *
+ ************************************************************************/
+
+* GNU Emacs word-motion research (not part of installed runtime)
+- Local baseline: configured FreeBSD GNU Emacs 31.1, text-mode.
+- Semantics: src/syntax.c (scan_words/forward-word), src/category.c
+  (word_boundary_p), lisp/international/characters.el, lisp/simple.el.
+- experiments/word-motion/ is an isolated GPL-3.0-or-later Python prototype
+  with a mechanically exported character profile. The Python prototype is not
+  linked into the IME.
+- Source hashes and notices: experiments/word-motion/provenance.json.
+- GNU GPL v3 text: experiments/word-motion/COPYING.txt.
+- The calculator runtime is described separately below.
+
+* GNU Emacs word-motion calculator runtime (2026-12-13 trial)
+- wnn_word_motion.exe is a separate GPL-3.0-or-later calculator using the
+  research word_core.h/word_profile.h. It is not linked into the LGPL IME/broker.
+- The broker uses bounded binary private-pipe IPC to receive a UTF-16 offset.
+- wnn-word-motion-COPYING.txt and wnn-word-motion-sources.zip accompany the
+  executable; the new package validator requires all three together.
+- Source archive includes native_oracle.cpp, word_core.h, word_profile.h, the
+  fixed JSON profile, generator, provenance, GPL text and CALCULATOR-BUILD.txt.
+- The installed user's configuration/learning files and dictionaries are not
+  included. The calculator needs neither Emacs nor Python at runtime.

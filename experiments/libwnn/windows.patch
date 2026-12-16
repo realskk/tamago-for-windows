@@ -1,0 +1,554 @@
+--- a/Wnn/include/jd_sock.h
++++ b/Wnn/include/jd_sock.h
+@@ -38,6 +38,9 @@
+  *    jslib header file
+  */
+ 
++#ifdef _WIN32
++#include "win32.h"
++#else
+ #include <sys/types.h>
+ #include <sys/socket.h>
+ #ifdef  AF_UNIX
+@@ -46,12 +49,17 @@
+ #include <netinet/in.h>
+ #include <netdb.h>
+ 
++#endif
++
+ #ifdef TAIWANESE
+ #ifndef CHINESE
+ #define CHINESE
+ #endif
+ #endif
+ 
++#ifdef _WIN32
++#undef ERROR
++#endif
+ #define ERROR   -1
+ 
+ #ifdef  JAPANESE                /* Japanese */
+--- a/Wnn/include/jslib.h
++++ b/Wnn/include/jslib.h
+@@ -36,6 +36,9 @@
+ 
+ #ifndef WNN_JSLIB_H
+ #define WNN_JSLIB_H
++#ifdef _WIN32
++#include <stdint.h>
++#endif
+ 
+ #ifndef _WNN_SETJMP
+ #define _WNN_SETJMP
+@@ -219,7 +222,11 @@
+ /* この構造体は、ライブラリ内部で用いられる */
+ struct wnn_jserver_id
+ {
++#ifdef _WIN32
++  uintptr_t sd;
++#else
+   int sd;
++#endif
+   char js_name[40];
+   int js_dead;
+   jmp_buf js_dead_env;          /* サーバが死んだ時に飛んでいくenv */
+--- a/Wnn/include/wnn_os.h
++++ b/Wnn/include/wnn_os.h
+@@ -45,7 +45,9 @@
+ #endif /* STDC_HEADERS */
+ 
+ #include <sys/types.h>
++#ifndef _WIN32
+ #include <sys/file.h>
++#endif
+ #if HAVE_SYS_PARAM_H
+ #  include <sys/param.h>
+ #endif
+--- a/Wnn/jlib/jl.c
++++ b/Wnn/jlib/jl.c
+@@ -39,6 +39,7 @@
+ #endif
+ 
+ #include <stdio.h>
++#include <stdint.h>
+ #include <ctype.h>
+ #include <time.h>
+ #if STDC_HEADERS
+@@ -53,12 +54,16 @@
+ #  endif
+ #endif /* STDC_HEADERS */
+ #include <sys/types.h>
++#ifndef _WIN32
+ #include <sys/file.h>
++#endif
+ #include <sys/stat.h>
+ #if HAVE_UNISTD_H
+ # include <unistd.h>
+ #endif
++#ifndef _WIN32
+ #include <pwd.h>
++#endif
+ 
+ #include "commonhd.h"
+ #include "wnn_config.h"
+@@ -1519,7 +1524,7 @@
+           jl_disconnect (env);
+           return (-1);
+         }
+-      if ((int) error_handler == WNN_NO_CREATE || (rw == WNN_DIC_RDONLY))
++      if ((intptr_t) error_handler == WNN_NO_CREATE || (rw == WNN_DIC_RDONLY))
+         {
+           sprintf (tmp, "%s \"%s\" %s", msg_get (wnn_msg_cat, 200, NULL, env->lang), dic_name, msg_get (wnn_msg_cat, 201, NULL, env->lang));
+           /*
+@@ -1533,7 +1538,7 @@
+       /*
+          "辞書ファイル \"%s\" が無いよ。作る?(Y/N)",
+        */
+-      if ((int) error_handler == WNN_CREATE || call_error_handler (error_handler, tmp))
++      if ((intptr_t) error_handler == WNN_CREATE || call_error_handler (error_handler, tmp))
+         {
+           if (create_file (env, dic_name, JISHO, -1,    /* -1 is dummy */
+                            pwd_dic, (hindo_name && *hindo_name) ? "" : pwd_hindo, error_handler, message_handler) == -1)
+@@ -1558,7 +1563,7 @@
+               jl_disconnect (env);
+               return (-1);
+             }
+-          if ((int) error_handler == WNN_NO_CREATE || (hrw == WNN_DIC_RDONLY))
++          if ((intptr_t) error_handler == WNN_NO_CREATE || (hrw == WNN_DIC_RDONLY))
+             {
+               sprintf (tmp, "%s \"%s\" %s", msg_get (wnn_msg_cat, 203, NULL, env->lang), hindo_name, msg_get (wnn_msg_cat, 201, NULL, env->lang));
+               /*
+@@ -1572,7 +1577,7 @@
+           /*
+              "頻度ファイル \"%s\" が無いよ。作る?(Y/N)",
+            */
+-          if ((int) error_handler == WNN_CREATE || call_error_handler (error_handler, tmp))
++          if ((intptr_t) error_handler == WNN_CREATE || call_error_handler (error_handler, tmp))
+             {
+               if (create_file (env, hindo_name, HINDO, fid, "", pwd_hindo, error_handler, message_handler) == -1)
+                 return (-1);
+@@ -1601,7 +1606,7 @@
+         }
+       else if (wnn_errorno == WNN_HINDO_NO_MATCH)
+         {
+-          if ((int) error_handler == WNN_NO_CREATE)
++          if ((intptr_t) error_handler == WNN_NO_CREATE)
+             {
+               return (-1);
+             }
+@@ -1609,7 +1614,7 @@
+           /*
+              "辞書と頻度 \"%s\" の整合性が無いよ。作り直す?(Y/N)",
+            */
+-          if (!((int) error_handler == WNN_CREATE || call_error_handler (error_handler, tmp)))
++          if (!((intptr_t) error_handler == WNN_CREATE || call_error_handler (error_handler, tmp)))
+             {
+               return (-1);
+             }
+@@ -1687,6 +1692,11 @@
+      char *pwd_file;
+      int (*error_handler) (), (*message_handler) ();
+ {
++#ifdef _WIN32
++  if (pwd_file == NULL || *pwd_file == 0) return 0;
++  return wnn_win32_unsupported();
++#else
++
+   FILE *fp;
+   char gomi[256];
+ 
+@@ -1715,6 +1725,8 @@
+ #define MODE_PWD (0000000 | 0000400)
+   chmod (pwd_file, MODE_PWD);
+   return (0);
++
++#endif
+ }
+ 
+ 
+@@ -2755,11 +2767,11 @@
+   int level = 0;
+   int x;
+   wnn_errorno = 0;
+-  if ((int) error_handler == WNN_CREATE)
++  if ((intptr_t) error_handler == WNN_CREATE)
+     {
+       confirm_state = CREATE_WITHOUT_CONFIRM;
+     }
+-  else if ((int) error_handler == WNN_NO_CREATE)
++  else if ((intptr_t) error_handler == WNN_NO_CREATE)
+     {
+       confirm_state = NO_CREATE;
+     }
+@@ -2968,8 +2980,14 @@
+ static char *
+ getlogname ()
+ {
++#ifdef _WIN32
++  return wnn_win32_username();
++#else
++
+   struct passwd *getpwuid ();
+   return getpwuid (getuid ())->pw_name;
++
++#endif
+ }
+ 
+ 
+@@ -2984,9 +3002,13 @@
+   char *p, *s1;
+   char tmp[EXPAND_PATH_LENGTH];
+   int noerr, expandsuc;
++#ifndef _WIN32
+   struct passwd *u;
++#endif
+   extern char *getenv ();
++#ifndef _WIN32
+   extern struct passwd *getpwnam ();
++#endif
+ 
+   if (*s != '~' && *s != '@')
+     return (0);
+@@ -3008,7 +3030,11 @@
+     {
+       if (*s1)
+         {
++#ifdef _WIN32
++          noerr = expandsuc = 0; /* Other users home expansion is unsupported. */
++#else
+           noerr = expandsuc = (NULL != (u = getpwnam (s1)) && (int) strlen (p = u->pw_dir) + (int) strlen (tmp) < EXPAND_PATH_LENGTH);
++#endif
+ 
+         }
+       else
+@@ -3287,7 +3313,7 @@
+           return (0);           /* dir already exists */
+         }
+     }
+-  if ((int) error_handler != WNN_CREATE)
++  if ((intptr_t) error_handler != WNN_CREATE)
+     {
+       sprintf (gomi, "%s \"%s\" %s%s", msg_get (wnn_msg_cat, 210, NULL, env->lang), dirname, msg_get (wnn_msg_cat, 201, NULL, env->lang), msg_get (wnn_msg_cat, 202, NULL, env->lang));
+       /*
+--- a/Wnn/jlib/js.c
++++ b/Wnn/jlib/js.c
+@@ -74,7 +74,9 @@
+ #if HAVE_FCNTL_H
+ #  include <fcntl.h>
+ #endif
++#ifndef _WIN32
+ #include <pwd.h>
++#endif
+ #if HAVE_UNISTD_H
+ # include <unistd.h>
+ #endif
+@@ -94,7 +96,9 @@
+ 
+ #define JS                      /* For include ../etc/bdic.c */
+ #include "../etc/bdic.c"
++#ifndef _WIN32
+ #include "../etc/pwd.c"
++#endif
+ 
+ /* defined in wnn_os.h & should be modified in the future */
+ /* #define bzero(adr,n)    memset((adr),0,(n)) */
+@@ -104,7 +108,11 @@
+ 
+ /*      j Lib.  */
+ 
+-static int current_sd;                          /** ソケットfd  **/
++#ifdef _WIN32
++static wnn_socket_t current_sd;
++#else
++static int current_sd;
++#endif                          /** ソケットfd  **/
+ static WNN_JSERVER_ID *current_js = NULL;
+ 
+ 
+@@ -191,11 +199,15 @@
+         ソケットをオープンしてcurrent_sdにソケットfdを返す
+                         (cdというのはコミュニケーションデバイスの名残)
+ **/
++#ifdef _WIN32
++static wnn_socket_t
++#else
+ static int
++#endif
+ cd_open_un (lang)
+      register char *lang;
+ {
+-#ifdef AF_UNIX
++#if defined(AF_UNIX) && !defined(_WIN32)
+   int sd;
+   struct sockaddr_un saddr;             /** ソケット **/
+   char *sock_name = NULL;
+@@ -241,12 +253,20 @@
+ #endif
+ }
+ 
++#ifdef _WIN32
++static wnn_socket_t
++#else
+ static int
++#endif
+ cd_open_in (server, lang, timeout)
+      register char *server;
+      register char *lang;
+      register int timeout;
+ {
++#ifdef _WIN32
++  return wnn_win32_open_server(server, timeout);
++#else
++
+   int sd;
+ #ifdef INET6
+   struct addrinfo hints, *res, *res0;
+@@ -388,6 +408,8 @@
+       return -1;
+     }
+   return sd;
++
++#endif
+ }
+ 
+ static void
+@@ -484,7 +506,11 @@
+     {
+       errno = 0;
+ #ifdef HAVE_SEND
++      #ifdef _WIN32
++      x = wnn_win32_send(current_sd, (char *)&snd_buf[cc], n - cc, 0);
++#else
+       x = send (current_sd, &snd_buf[cc], n - cc, 0);
++#endif
+ #else
+       x = write (current_sd, &snd_buf[cc], n - cc);
+ #endif
+@@ -584,7 +610,11 @@
+         {
+           errno = 0;
+ #ifdef HAVE_RECV
++          #ifdef _WIN32
++          rbc = wnn_win32_recv(current_sd, (char *)rcv_buf, R_BUF_SIZ, 0);
++#else
+           rbc = recv (current_sd, rcv_buf, R_BUF_SIZ, 0);
++#endif
+ #else
+           rbc = read (current_sd, rcv_buf, R_BUF_SIZ);
+ #endif
+@@ -722,8 +752,14 @@
+ static char *
+ getlogname ()
+ {
++#ifdef _WIN32
++  return wnn_win32_username();
++#else
++
+   struct passwd *getpwuid ();
+   return getpwuid (getuid ())->pw_name;
++
++#endif
+ }
+ 
+ 
+@@ -1265,6 +1301,10 @@
+      WNN_JSERVER_ID *server;
+      char *path;
+ {
++#ifdef _WIN32
++  return wnn_win32_unsupported();
++#else
++
+   int x;
+   set_current_js (server);
+   handler_of_jserver_dead (-1);
+@@ -1278,12 +1318,18 @@
+       return -1;
+     }
+   return x;
++
++#endif
+ }
+ 
+ static int
+ check_local_file (path)
+      char *path;
+ {
++#ifdef _WIN32
++  return wnn_win32_unsupported();
++#else
++
+   register FILE *f;
+   register int x;
+   struct wnn_file_head fh;
+@@ -1325,6 +1371,8 @@
+     }
+   fclose (f);
+   return 0;
++
++#endif
+ }
+ 
+ 
+@@ -1332,6 +1380,10 @@
+ file_loaded_local (path)
+      char *path;
+ {
++#ifdef _WIN32
++  return wnn_win32_unsupported();
++#else
++
+   register int x, i;
+   FILE *f;
+   struct wnn_file_head fh;
+@@ -1364,6 +1416,8 @@
+   x = get4com ();
+   fclose (f);
+   return x;
++
++#endif
+ }
+ 
+ 
+@@ -1493,6 +1547,10 @@
+      int fid;
+      char *fn;
+ {
++#ifdef _WIN32
++  return wnn_win32_unsupported();
++#else
++
+   register int mode, x;
+   char file_name[1024];
+   char buf[1024];
+@@ -1639,6 +1697,8 @@
+ #endif /* WRITE_CHECK */
+ 
+   return x;
++
++#endif
+ }
+ 
+ static int
+@@ -1658,6 +1718,10 @@
+      struct wnn_env *env;
+      char *fn;
+ {
++#ifdef _WIN32
++  return wnn_win32_unsupported();
++#else
++
+   register int x;
+   FILE *f;
+   int n;
+@@ -1723,6 +1787,8 @@
+   if (x == -1)
+     wnn_errorno = get4com ();
+   return x;
++
++#endif
+ }
+ 
+ static void
+@@ -2624,6 +2690,10 @@
+      WNN_JSERVER_ID *server;
+      char *n, *pwd;
+ {
++#ifdef _WIN32
++  return wnn_win32_unsupported();
++#else
++
+   struct wnn_file_head fh;
+   register FILE *fp;
+   set_current_js (server);
+@@ -2659,6 +2729,8 @@
+       return (-1);
+     }
+   return (0);
++
++#endif
+ }
+ 
+ /**     js_dic_file_create_client       **/
+@@ -2670,6 +2742,10 @@
+      w_char *com;
+      char *passwd, *hpasswd;
+ {
++#ifdef _WIN32
++  return wnn_win32_unsupported();
++#else
++
+   int x;
+   if (type != WNN_REV_DICT && type != CWNN_REV_DICT && type != BWNN_REV_DICT && type != WNN_UD_DICT)
+     {
+@@ -2683,6 +2759,8 @@
+       return (-1);
+     }
+   return (0);
++
++#endif
+ }
+ 
+ 
+@@ -2695,6 +2773,10 @@
+      w_char *com;
+      char *hpasswd;
+ {
++#ifdef _WIN32
++  return wnn_win32_unsupported();
++#else
++
+   register int x;
+   struct wnn_file_uniq funiq;
+   int serial;
+@@ -2728,6 +2810,8 @@
+       return (-1);
+     }
+   return (0);
++
++#endif
+ }
+ 
+ int
+--- a/Wnn/etc/bdic.c
++++ b/Wnn/etc/bdic.c
+@@ -1044,6 +1044,10 @@
+ 	char* hpasswd,	/* not encoded */
+ 	int which)
+ {
++#ifdef _WIN32
++  return wnn_win32_unsupported();
++#else
++
+   FILE *fp;
+   struct JT jt;
+   char epasswd[WNN_PASSWD_LEN];
+@@ -1125,6 +1129,8 @@
+   chmod (fn, 0664);
+ #endif /* !HAVE_FCHMOD */
+   return (0);
++
++#endif
+ }
+ 
+ 
+@@ -1136,6 +1142,10 @@
+ 	char* passwd,	/* Not encoded */
+ 	int serial)
+ {
++#ifdef _WIN32
++  return wnn_win32_unsupported();
++#else
++
+   FILE *fp;
+   struct HJT hjt;
+   char epasswd[WNN_PASSWD_LEN];
+@@ -1188,6 +1198,8 @@
+   chmod (fn, 0664);
+ #endif /* !HAVE_FCHMOD */
+   return (0);
++
++#endif
+ }
+ 
+ /* Header Total 128 Bytes */

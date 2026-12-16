@@ -1,0 +1,18 @@
+GNU Emacs word-motion calculator (GPL-3.0-or-later)
+================================================
+This source archive corresponds to wnn_word_motion.exe, a separate command-line
+calculator. It is not linked into the LGPL IME or broker. The broker sends a
+bounded UTF-16 plain-text request through private pipes and receives one offset.
+No input text is logged or placed on the command line.
+
+Build from this archive in an MSVC developer command prompt:
+  cd experiments\word-motion
+  cl /nologo /std:c++17 /O2 /MT /utf-8 /EHsc native_oracle.cpp /Fe:wnn_word_motion.exe
+
+The generated word_profile.h is included. Regenerating it is optional:
+  python generate_native_profile.py --check
+  python generate_native_profile.py
+Python and Emacs are not needed to run or build the supplied calculator.
+word_core.h follows the fixed FreeBSD Emacs 31.1 text-mode rules. The Emacs
+source hashes and copyright notices are in provenance.json; COPYING.txt contains
+GNU GPL version 3. The binary framing is test/developer IPC, not a public API.
