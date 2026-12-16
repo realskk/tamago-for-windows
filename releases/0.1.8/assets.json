@@ -1,0 +1,24 @@
+{
+  "version": "0.1.8",
+  "release_id": "64f0ed20b86487c92cc2e4daf05f39c79e204dc1b8a5c5c58e3bebb7fcf99c46",
+  "assets": {
+    "TamagoForWindows-Setup-0.1.8.exe": "21eb547d9f59bc09fa78b9dcc6e8bc8f1ea18b69fa5538513c73b635772e02c2",
+    "TamagoForWindows-Sources-0.1.8.zip": "8a2b24421fc1df7d6222c4ac6a6eee4939bb1ad5a886c8ae4726484974fd87fd"
+  },
+  "native_tests": {
+    "x64_passed": 46,
+    "x64_skipped": 1,
+    "x86_passed": 42,
+    "x86_skipped": 1
+  },
+  "source_kit_files_verified": 548,
+  "installer_synthetic_tests_passed": true,
+  "inno_sandbox_install_hash_uninstall_passed": true,
+  "registration_mode": "registration.conf: local or wnn-sync; absent preserves WnnSync; fresh GUI setup defaults to local",
+  "product_version_resources_x64_x86_verified": true,
+  "code_signed": false,
+  "production_installed": false,
+  "github_published": false,
+  "dokuwiki_published": false,
+  "taskbar_icon": "chooser confirmed on prior candidate; taskbar remains Japanese text on one environment; deferred until next normal reboot"
+}
