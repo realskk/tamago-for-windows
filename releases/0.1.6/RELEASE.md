@@ -1,33 +1,24 @@
-# 0.1.6 公開準備
+# Tamago for Windows 0.1.6
 
-このファイルは公開作業のチェックリストです。GitHub Releaseはまだ作成していません。
+jserverを使い、EmacsのTamagoに近い操作で日本語入力するWindows用IMEです。
+Windows 10/11 x64向けに、32bit・64bitアプリ用のIMEを同時に導入します。
 
-公開用候補は `release-assets/0.1.6/`（Git管理外）に準備します。ファイル名・SHA256と検査状態は `assets.json` に記録します。添付物を準備したこととGitHubへ公開したことは別です。
+## 配布ファイル
 
-## 必須の添付物
+- `TamagoForWindows-Setup-0.1.6.exe`：Windows用インストーラー。
+- `TamagoForWindows-Sources-0.1.6.zip`：本体・依存ソース・ライセンス・ビルド手順を含む対応ソース。
+- `SHA256SUMS.txt`：上記ファイルのSHA256。
 
-- [ ] `TamagoForWindows-Setup-0.1.6.exe` — ソースだけでなくWindows用バイナリも公開する。
-- [ ] `TamagoForWindows-Sources-0.1.6.zip` — 本体・依存ソース・ライセンス・再ビルド手順を含む対応ソース。
-- [ ] `SHA256SUMS.txt` — 公開する実ファイルから算出したSHA256。
-- [ ] 日本語のリリース説明、必要なjserver／辞書環境、ud単語登録の前提、未署名であること。
-- [ ] READMEの準備中表記を実際のRelease URLへ置き換える。
-- [ ] GitHub ReleaseとDokuWikiのダウンロードリンクを、公開後に取得して照合する。
+[ダウンロード](https://github.com/realskk/tamago-for-windows/releases/tag/v0.1.6) / [ソース](https://github.com/realskk/tamago-for-windows) / [導入・設定の説明](https://www.sakaki.works/doku/doku.php?id=tamagoforwin)
+
+jserver・辞書・WSLは同梱しません。インストーラーはコード署名していません。
+標準のud単語登録にはUbuntu-24.04のWSLと、既存のwnn-syncを読み込んで起動済みのEmacsが必要です。通常の変換・学習にはEmacsは不要です。詳細は `docs/WORD-REGISTRATION.md` を参照してください。
 
 ## 0.1.6の変更と既知事項
 
 卵とWを組み合わせた製品アイコンをIME選択・設定画面・単語登録画面・Setupへ追加しました。既存利用者の設定と学習設定は維持します。
 
 一部のWindows環境ではタスクバーの入力方式表示が「日本」のまま残ります。方式選択画面には卵アイコンが表示されます。次の通常の再起動まで調査を保留しており、修正済みとは扱いません。「あ／A」の入力モード表示は変更していません。
-
-## 公開前の照合
-
-- [ ] 公開対象に鍵・トークン・実辞書・頻度・利用者ログを含めない。
-- [ ] 対応ソースに配布バイナリのコードと依存ソースがそろい、元の開発端末なしでビルドできる。
-- [ ] x64／x86のビルド・テスト結果、SetupのSHA256を記録する。
-- [ ] タグ・ソース・添付ファイルの版が0.1.6で一致する。
-- [ ] インストーラー内の案内・対応ソースも公開用構成にそろえる。
-
-既存の0.1.6候補をそのまま新しい版として再命名しません。公開用の案内や同梱ソースを作り直した場合は、同じ未公開0.1.6の候補としてハッシュを更新・再検査します。
 
 ## 整理後の検証
 

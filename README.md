@@ -9,8 +9,9 @@ WindowsのTSFに対応し、32bit・64bitアプリでかな入力、漢字変換
 ## 導入
 
 配布するインストーラーは `TamagoForWindows-Setup-0.1.6.exe` です。
-GitHub Releasesに、インストーラー・対応ソース・SHA256SUMSを掲載する予定です。
-**現在このリポジトリは公開準備中で、Releasesの公開はまだ行っていません。**
+[0.1.6のダウンロード（インストーラー・対応ソース・SHA256）](https://github.com/realskk/tamago-for-windows/releases/tag/v0.1.6)
+
+詳しい導入説明は [DokuWikiの記事](https://www.sakaki.works/doku/doku.php?id=tamagoforwin) にも掲載しています。
 
 1. 接続先のjserverと日本語辞書を準備します。本製品にはサーバー・辞書・WSLを同梱していません。
 2. Setupを実行し、Windowsの管理者確認に応答します。
