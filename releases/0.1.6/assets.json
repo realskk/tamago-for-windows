@@ -17,7 +17,13 @@
   "inno_sandbox_install_hash_uninstall_passed": true,
   "code_signed": false,
   "production_installed": false,
-  "github_published": false,
-  "dokuwiki_published": false,
-  "taskbar_icon": "chooser confirmed on prior candidate; taskbar remains Japanese text on one environment; deferred until next normal reboot"
+  "github_published": true,
+  "dokuwiki_published": true,
+  "taskbar_icon": "chooser confirmed on prior candidate; taskbar remains Japanese text on one environment; deferred until next normal reboot",
+  "github_repository": "https://github.com/realskk/tamago-for-windows",
+  "github_release": "https://github.com/realskk/tamago-for-windows/releases/tag/v0.1.6",
+  "dokuwiki_page": "https://www.sakaki.works/doku/doku.php?id=tamagoforwin",
+  "published_at": "2026-12-16T09:35:24Z",
+  "published_assets_anonymously_downloaded_and_verified": true,
+  "dokuwiki_body_verified": true
 }
