@@ -1,17 +1,15 @@
 {
-  "name": "Tamago for Windows icon proposal 1",
+  "name": "Tamago for Windows product icon",
   "file": "tamago-egg-w-v1.png",
   "sha256": "31ce160ec5abf6d268b7cf120346dc5e6bacd5a9258234a742149f6c993779aa",
   "width": 1254,
   "height": 1254,
   "generated_with": "OpenAI image generation",
   "design": "Upright egg, W-shaped central crack, blue and ivory with a yellow accent",
-  "status": "adopted; integrated and tested in 0.1.6; actual desktop installation pending",
-  "source_repository": "/exp/home/skk/prog/windows/wnn-win-ime",
+  "status": "adopted; chooser and resource rendering tested; taskbar text issue unresolved",
   "notes": [
     "Original icon design; not copied from the commercial Wnn logo.",
-    "Keep the existing input state indicators separate from the product icon.",
-    "Public project source and GitHub repository are not prepared yet."
+    "Keep the existing input state indicators separate from the product icon."
   ],
   "ico_sha256": "f5d10a31562fa2bf0d3b5c87df73e58fc609d650e9c1039db5b8ec1e102a303c",
   "ico_sizes": [

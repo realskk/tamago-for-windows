@@ -1,9 +1,9 @@
 {
   "version": "0.1.6",
-  "release_id": "5649428f9aa67e608147c01bdca4c61a1e860dab058bdb742f9ef746f07053f1",
+  "release_id": "d8ef16fa3214e6e47516d8fa37440806cf917bb7513aebbd9d67f351491df0a0",
   "assets": {
-    "TamagoForWindows-Setup-0.1.6.exe": "0b821522d68d1433ca4cdc9d6bdb0ab8bcd680cfdfc4b9bcaa69652e458a9f01",
-    "TamagoForWindows-Sources-0.1.6.zip": "a005f24ff20273d886fef43fc6f16444150ff46814312f774d52d7b0a1c85c44"
+    "TamagoForWindows-Setup-0.1.6.exe": "368d9c2b879a14cd7480491f8afd4109b7ea6dee0ac86d82e6a75a30ee3e314e",
+    "TamagoForWindows-Sources-0.1.6.zip": "8053a8fa260033ebb4eb2e310ca7b4be8bfbfbac320470756d90b42071c19b3f"
   },
   "native_tests": {
     "x64_passed": 46,
