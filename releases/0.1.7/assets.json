@@ -20,10 +20,12 @@
   "code_signed": false,
   "production_installed": false,
   "github_published": true,
-  "dokuwiki_published": false,
+  "dokuwiki_published": true,
   "taskbar_icon": "chooser confirmed on prior candidate; taskbar remains Japanese text on one environment; deferred until next normal reboot",
   "github_release_url": "https://github.com/realskk/tamago-for-windows/releases/tag/v0.1.7",
   "anonymous_downloads_verified": true,
   "readme_icon_verified": true,
-  "dokuwiki_status": "Updated draft committed as SVN r1034; publication pending authenticated login (HTTP 401)."
+  "dokuwiki_status": "Published; API and anonymous export match SVN r1034 draft.",
+  "dokuwiki_url": "https://www.sakaki.works/doku/doku.php?id=tamagoforwin",
+  "dokuwiki_sha256": "8381787f48a3b36539af2c986bbfdbf15a7727baa653c92eaec8b736f0f54c43"
 }
