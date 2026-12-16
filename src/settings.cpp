@@ -1,4 +1,5 @@
 #include "experimental/runtime_setup.h"
+#include "product_version.h"
 // SPDX-License-Identifier: LGPL-2.1-or-later
 #include <winsock2.h>
 #include <ws2tcpip.h>
@@ -280,7 +281,8 @@ void open_registration_route() {
     EnableWindow(app().window,FALSE);if(!app().testing){ShowWindow(window,SW_SHOW);SetFocus(combo);}
 }
 void create_controls() {
-    control(L"STATIC",L"日本語入力",0,0,20,15,500,24);
+    control(L"STATIC",L"日本語入力",0,0,20,15,250,24);
+    control(L"STATIC",L"バージョン " WNN_PRODUCT_VERSION,0,0,300,15,300,24);
     control(L"STATIC",L"句点（.）",0,0,25,48,100,24);
     auto p=control(L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_TABSTOP,period_id,125,44,120,100);
     SendMessageW(p,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(L"。")); SendMessageW(p,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(L"．"));
@@ -377,7 +379,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,LPWSTR arguments,int show) {
     RegisterClassW(&c);
     WNDCLASSW route=c;route.lpfnWndProc=registration_route_procedure;route.lpszClassName=L"WnnImeRegistrationRoute";RegisterClassW(&route);
     WNDCLASSW shortcut=c;shortcut.lpfnWndProc=shortcuts_procedure;shortcut.lpszClassName=L"WnnImeShortcuts";RegisterClassW(&shortcut);
-    HWND window=CreateWindowExW(WS_EX_CONTROLPARENT,c.lpszClassName,L"Tamago for Windows の設定",WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX,CW_USEDEFAULT,CW_USEDEFAULT,650,670,nullptr,nullptr,instance,nullptr);
+    HWND window=CreateWindowExW(WS_EX_CONTROLPARENT,c.lpszClassName,L"Tamago for Windows " WNN_PRODUCT_VERSION L" の設定",WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX,CW_USEDEFAULT,CW_USEDEFAULT,650,670,nullptr,nullptr,instance,nullptr);
     if(testing && window) {
         try {
             st::check(!app().test_failed,"Hidden settings window loads defaults");

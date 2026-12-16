@@ -7,6 +7,9 @@
 #ifndef OutputDir
 #error OutputDir is required
 #endif
+#ifndef ProductVersion
+#error ProductVersion is required; build through build-installer.ps1
+#endif
 #define ProductGuid "{0B389081-A6A2-4FD5-9D72-F86168521578}"
 [Setup]
 #ifdef Sandbox
@@ -20,10 +23,10 @@ AppId={{0B389081-A6A2-4FD5-9D72-F86168521578}
 AppName=Tamago for Windows
 PrivilegesRequired=admin
 DefaultDirName={autopf}\TamagoForWindows
-OutputBaseFilename=TamagoForWindows-Setup-0.1.7
+OutputBaseFilename=TamagoForWindows-Setup-{#ProductVersion}
 #endif
-AppVersion=0.1.7
-VersionInfoVersion=0.1.7.0
+AppVersion={#ProductVersion}
+VersionInfoVersion={#ProductVersion}.0
 AppPublisher=Tamago for Windows project
 ArchitecturesAllowed=x64os
 ArchitecturesInstallIn64BitMode=x64os

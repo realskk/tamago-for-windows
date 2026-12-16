@@ -8,8 +8,8 @@ WindowsのTSFに対応し、32bit・64bitアプリでかな入力、漢字変換
 
 ## 導入
 
-配布するインストーラーは `TamagoForWindows-Setup-0.1.7.exe` です。
-[0.1.7のダウンロード（インストーラー・対応ソース・SHA256）](https://github.com/realskk/tamago-for-windows/releases/tag/v0.1.7)
+配布するインストーラーは `TamagoForWindows-Setup-0.1.8.exe` です。
+[0.1.8のダウンロード（インストーラー・対応ソース・SHA256）](https://github.com/realskk/tamago-for-windows/releases/tag/v0.1.8)
 
 詳しい導入説明は [DokuWikiの記事](https://www.sakaki.works/doku/doku.php?id=tamagoforwin) にも掲載しています。
 
@@ -34,6 +34,7 @@ Windows 10/11 x64向けです。主な実機確認はWindows 11で行ってい�
 
 - IME本体はC++／TSF、jserverとの通信にはWindows向けに移植したFreeWnnのクライアントライブラリを使います。
 - 設定は利用者ごとの `%APPDATA%\wnn-win-ime\` に保存します。辞書一覧TSVを実行時に読み、辞書一覧をビルドに固定しません。設定用Elispの実行環境は不要です。
+- バージョンは設定画面のタイトルと右上で確認できます。
 - 学習は設定画面で有効にできます。新規設定では無効です。有効にすると確定結果に応じてjserver側の頻度を更新・保存します。
 - **udへの登録は「設定したjserverへ直接登録」「WnnSync経由」から選べます。** 直接登録にはEmacsやWSLは不要です。WnnSync経由の場合は、既存のUbuntu-24.04／Emacs／wnn-sync環境が必要です。設定画面の「単語登録の方法…」から変更できます。詳細は単語登録の説明を確認してください。
 - Chrome／Slack、Thunderbird、Windows Terminal、WhatsApp、スタート検索などで実入力を確認しています。すべてのアプリ・Windows構成での動作を保証するものではありません。

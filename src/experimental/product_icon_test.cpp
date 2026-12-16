@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 #include <windows.h>
+#include "product_version.h"
 #include <shellapi.h>
 #include <filesystem>
 #include <cstdio>
@@ -31,6 +32,19 @@ int wmain() {
         }
         FreeLibrary(module);
     }
+    for(const auto* name:{L"wnn_experimental_ime.dll",L"wnn_settings.exe",L"wnn_word_register.exe",L"wnn_broker.exe",L"wnn_backend.exe",L"wnn_experimental_register.exe",L"wnn_learning_probe.exe",L"wnn_word_motion.exe"}) {
+        const auto path=folder/name;DWORD ignored=0;
+        const auto bytes=GetFileVersionInfoSizeW(path.c_str(),&ignored);if(!bytes)return 9;
+        std::vector<BYTE> data(bytes);if(!GetFileVersionInfoW(path.c_str(),0,bytes,data.data()))return 10;
+        VS_FIXEDFILEINFO* fixed=nullptr;UINT size=0;
+        if(!VerQueryValueW(data.data(),L"\\",reinterpret_cast<void**>(&fixed),&size)||size<sizeof(*fixed))return 11;
+        if(fixed->dwFileVersionMS!=MAKELONG(WNN_PRODUCT_VERSION_MINOR,WNN_PRODUCT_VERSION_MAJOR)
+            ||fixed->dwFileVersionLS!=MAKELONG(0,WNN_PRODUCT_VERSION_PATCH))return 12;
+        wchar_t* product=nullptr;
+        if(!VerQueryValueW(data.data(),L"\\StringFileInfo\\040904b0\\ProductVersion",reinterpret_cast<void**>(&product),&size)
+            ||std::wstring(product)!=WNN_PRODUCT_VERSION)return 13;
+    }
+    std::puts("PRODUCT_VERSION_OK shipped_files_match_VERSION");
     std::puts("PRODUCT_ICON_OK DLL/settings/registration sizes=16,20,24,32,48,64,128,256 alpha=verified negative_resource_id=verified no_registration_changes");
     return 0;
 }

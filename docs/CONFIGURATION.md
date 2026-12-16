@@ -53,6 +53,12 @@ kihon	pubdic/kihon.dic	usr/{user}/kihon.h	5	0	1
 
 「単語登録の方法…」で、udへ直接登録するか、WnnSync経由にするかを選べます。設定は `%APPDATA%\wnn-win-ime\registration.conf` に保存します。GUIでの初回設定は直接登録、既存環境の更新ではWnnSync経由を維持します。詳細は [単語登録](WORD-REGISTRATION.md) を参照してください。
 
+## バージョンの確認
+
+設定画面のタイトルと右上に製品バージョンを表示します（0.1.8以降）。設定画面はタスクトレーの右クリックメニュー、またはスタートメニューから開けます。EXE・DLLのプロパティの「詳細」でも製品バージョンを確認できます。
+
+この表示は開いている設定プログラムの版です。更新前から起動しているアプリには以前のIMEのDLLが残る場合があります。更新後は対象アプリを開き直してください。
+
 ## 更新と削除
 
 [GitHub Releases](https://github.com/realskk/tamago-for-windows/releases/latest) から新しいSetup.exeをダウンロードして実行します。PowerShellの開発用インストールスクリプトを実行する必要はありません。利用者の設定と学習の有効・無効を維持します。既存の開発版は通常Setupで上書きしません。開発版からの初回移行は開発者向けの別手順です。

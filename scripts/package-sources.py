@@ -35,7 +35,7 @@ def package(output, freewnn, libime2):
                     destination = project / path.relative_to(ROOT)
                     destination.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(path, destination)
-        for name in ('CMakeLists.txt', 'README.md', 'BUILDING.md', 'LICENSE', 'THIRD-PARTY.org', '.gitignore', '.gitattributes'):
+        for name in ('VERSION', 'CMakeLists.txt', 'README.md', 'BUILDING.md', 'LICENSE', 'THIRD-PARTY.org', '.gitignore', '.gitattributes'):
             shutil.copyfile(ROOT / name, project / name)
         prepare = runpy.run_path(str(ROOT / 'experiments/libwnn/prepare.py'))['prepare']
         prepare(freewnn, stage / 'upstream/freewnn')

@@ -72,12 +72,12 @@ cmake -S project -B build-x64 -G Ninja -DCMAKE_BUILD_TYPE=Debug -DWNN_SOURCE=C:/
 
 ## インストーラー作成
 
-`installer/tamago.iss` と `installer/deploy.ps1` が配布の実装です。コンパイルにはInno Setupを使います。0.1.7候補は6.7.4で作成しました。
+`installer/tamago.iss` と `installer/deploy.ps1` が配布の実装です。コンパイルにはInno Setupを使います。0.1.8候補は6.7.4で作成しました。
 
 `scripts/package-sources.py` に固定版のFreeWnn／libIME2アーカイブを渡すと、本体・依存ソース・ライセンス・ビルド資料を含むオフライン用ZIPを生成します。アーカイブは `THIRD-PARTY.org` に記載した配布元・固定版を使います。
 
 ```text
-python scripts/package-sources.py --freewnn C:/path/FreeWnn-1.1.1-a021.tar.bz2 --libime2 C:/path/libIME2-pinned.tar.gz --output C:/path/TamagoForWindows-Sources-0.1.7.zip
+python scripts/package-sources.py --freewnn C:/path/FreeWnn-1.1.1-a021.tar.bz2 --libime2 C:/path/libIME2-pinned.tar.gz --output C:/path/TamagoForWindows-Sources-0.1.8.zip
 ```
 
 各ビルド配置でパッケージのハッシュ一覧を生成してから、次のようにSetupを作成します。すでに前の例で定義した `$work` を使っています。出力先にはまだ存在しないディレクトリを指定します。
@@ -87,14 +87,14 @@ foreach ($arch in @('x64','x86')) {
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/windows/write-package-manifest.ps1 -BuildDirectory (Join-Path $work $arch)
     if ($LASTEXITCODE) { throw 'Package validation failed.' }
 }
-$sourceZip = 'C:\path\TamagoForWindows-Sources-0.1.7.zip'
+$sourceZip = 'C:\path\TamagoForWindows-Sources-0.1.8.zip'
 $sourceSha = (Get-FileHash -LiteralPath $sourceZip).Hash.ToLowerInvariant()
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/windows/build-installer.ps1 -Compiler 'C:\path\ISCC.exe' -X64BuildDirectory (Join-Path $work 'x64') -X86BuildDirectory (Join-Path $work 'x86') -SourceArchive $sourceZip -SourceArchiveSha256 $sourceSha -OutputDirectory (Join-Path $work 'installer-0.1.7')
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/windows/build-installer.ps1 -Compiler 'C:\path\ISCC.exe' -X64BuildDirectory (Join-Path $work 'x64') -X86BuildDirectory (Join-Path $work 'x86') -SourceArchive $sourceZip -SourceArchiveSha256 $sourceSha -OutputDirectory (Join-Path $work 'installer-0.1.8')
 if ($LASTEXITCODE) { throw 'Installer build failed.' }
 ```
 
 製品Setupと、実COMを登録しないSandbox用Setupを生成します。製品Setupの実行・公開はビルドとは別の手順です。
 
-公開時には `releases/0.1.7/RELEASE.md` の一覧と照合し、**GitHubのソース自動生成ZIPだけで済ませず、0.1.7のSetup.exeも必ず添付してください。**
+公開時には `releases/0.1.8/RELEASE.md` の一覧と照合し、**GitHubのソース自動生成ZIPだけで済ませず、0.1.8のSetup.exeも必ず添付してください。**
 
 通常の利用者向け更新とGitHub Releaseの作業手順は [docs/RELEASING.md](docs/RELEASING.md) を参照してください。

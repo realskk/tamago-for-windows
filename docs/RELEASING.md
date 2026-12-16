@@ -7,7 +7,7 @@
 ## リリース作成
 
 1. 対象の変更をコミットし、x64・x86のビルドと必要なテストを実行する。
-2. `installer/tamago.iss` と `scripts/windows/build-installer.ps1` の版を合わせる。
+2. `VERSION` を更新する。設定画面、EXE/DLLのプロパティ、Setupの版はこのファイルから生成する。
 3. 対応する完全ソースZIPを生成し、両bit数のパッケージ一覧を生成してSetupを作る。手順は [BUILDING.md](../BUILDING.md) を参照。
 4. 模擬配布テストと、通常のIME登録を行わないSandboxのファイル配置・ハッシュ照合・削除を確認する。
 5. `releases/<版>/assets.json` に実ファイルのSHA256と検証範囲を記録し、対象コミットへ `v<版>` タグを付ける。
