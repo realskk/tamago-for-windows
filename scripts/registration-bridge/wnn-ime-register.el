@@ -9,11 +9,12 @@
   (alist-get key object nil nil #'equal))
 
 (defun wnn-ime-register--validate (request)
-  (let ((keys '("schema_version" "request_id" "operation" "host" "dictionary"
+  (let ((keys '("schema_version" "surface_format" "request_id" "operation" "host" "dictionary"
                 "dictionary_path" "jserver" "reading" "surface" "part_of_speech")))
     (unless (and (listp request) (= (length request) (length keys))
                  (equal (sort (mapcar #'car request) #'string<) (sort (copy-sequence keys) #'string<))
-                 (eql 1 (wnn-ime-register--get "schema_version" request))
+                 (eql 2 (wnn-ime-register--get "schema_version" request))
+                 (equal "tue1-storage" (wnn-ime-register--get "surface_format" request))
                  (equal "add" (wnn-ime-register--get "operation" request))
                  (equal "ud" (wnn-ime-register--get "dictionary" request))
                  (wnn-sync--uuid-p (wnn-ime-register--get "request_id" request))
@@ -46,7 +47,9 @@
     target))
 
 (defun wnn-ime-register--local (request)
-  "Use the configured existing ud connection while the vocabulary lock is held."
+  "Register the already encoded storage surface under the vocabulary lock.
+The Windows worker encodes original Unicode once.  Do not call the
+Unicode-aware wnn-sync-toroku-string entry here or encode again."
   (let* ((context (wnn-sync--receive-context)) (env (car context)) (info (cadr context))
          (target (wnn-ime-register--target request env))
          (id (wnn-ime-register--get "request_id" request))

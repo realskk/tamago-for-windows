@@ -73,9 +73,13 @@ int fixture(const std::wstring& mode, const std::wstring& path) {
             ++generation; body = ws::numbers({1, 2, 2});
             if (header[4] == ws::readonly_convert || header[4] == ws::readonly_resize) ws::number(body, 0);
             for (uint32_t dictionary : {0u, 1u}) {
-                for (auto value : {dictionary, 0u, 1u}) ws::number(body, value);
-                body.push_back(0x32); body.push_back(0x75); // 甲
+                const std::wstring text=mode==L"unicode" ? (dictionary ? L"<TUE1><U+20BB7>野</TUE1>" : L"<TUE1>榊<U+E0100>原</TUE1>") : L"甲";
+                for(auto value:{dictionary,0u,static_cast<uint32_t>(text.size())})ws::number(body,value);
+                const auto* bytes=reinterpret_cast<const BYTE*>(text.data());body.insert(body.end(),bytes,bytes+text.size()*2);
             }
+        }
+        if(mode==L"unicode" && header[4]==ws::commit) {
+            if(input!=ws::numbers({1,1}))return 1; // Exact original candidate slot, not a display lookup.
         }
         if (header[4] == ws::commit || header[4] == ws::save) event(path, header[4]);
         if (header[4] == ws::commit && mode == L"lostack") { Sleep(10000); return 0; }

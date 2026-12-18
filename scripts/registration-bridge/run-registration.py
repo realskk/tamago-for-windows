@@ -11,7 +11,7 @@ sys.dont_write_bytecode = True
 PHASES = {'saved-and-sent': 0, 'saved-pending': 10, 'unconfirmed': 11, 'rejected': 12}
 UUID = re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}')
 KEYS = {'schema_version', 'request_id', 'operation', 'host', 'dictionary',
-        'dictionary_path', 'jserver', 'reading', 'surface', 'part_of_speech'}
+        'dictionary_path', 'jserver', 'reading', 'surface', 'part_of_speech', 'surface_format'}
 
 
 def unique(pairs):
@@ -27,7 +27,7 @@ def read_request(path):
     if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= 8192:
         raise ValueError('Invalid request file')
     value = json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=unique)
-    if not isinstance(value, dict) or set(value) != KEYS or type(value['schema_version']) is not int or value['schema_version'] != 1:
+    if not isinstance(value, dict) or set(value) != KEYS or type(value['schema_version']) is not int or value['schema_version'] != 2:
         raise ValueError('Invalid schema')
     if not isinstance(value['request_id'], str) or not UUID.fullmatch(value['request_id']):
         raise ValueError('Invalid request identity')
@@ -39,6 +39,8 @@ def read_request(path):
             raise ValueError('Invalid field')
     if not re.fullmatch(r'127\.0\.0\.1:[0-9]+', value['jserver']) or not value['dictionary_path'].startswith('/'):
         raise ValueError('Unsupported target')
+    if value['surface_format'] != 'tue1-storage':
+        raise ValueError('Expected encoded storage surface')
     if not all(0 < len(value[key]) <= 128 for key in ('reading', 'surface', 'part_of_speech')):
         raise ValueError('Invalid word')
     return value

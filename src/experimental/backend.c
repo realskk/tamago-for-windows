@@ -45,21 +45,7 @@ static void append(struct output *out, const void *data, size_t size) {
 }
 static void number(struct output *out, uint32_t value) { append(out, &value, sizeof(value)); }
 static int to_wide(const w_char *text, wchar_t *wide) {
-    char euc[4096];
-    int i, count = 0, length;
-    for (i = 0; text[i]; i++) {
-        unsigned value = text[i], mask = value & 0x8080;
-        if (count > (int)sizeof(euc) - 4) return 0;
-        if (value < 0x80) euc[count++] = (char)value;
-        else if (mask == 0x8080) { euc[count++] = (char)(value >> 8); euc[count++] = (char)value; }
-        else if (mask == 0x0080) { euc[count++] = (char)0x8e; euc[count++] = (char)value; }
-        else if (mask == 0x8000) {
-            euc[count++] = (char)0x8f; euc[count++] = (char)((value >> 8) | 0x80); euc[count++] = (char)(value | 0x80);
-        } else return 0;
-    }
-    length = MultiByteToWideChar(20932, 0, euc, count, wide, 4096);
-    if (!length || length > 1024) return 0;
-    wide[length] = 0; return length;
+    return wnn_decode_text(text,wide,1025);
 }
 static int string(struct output *out, const w_char *text) {
     wchar_t wide[4096];

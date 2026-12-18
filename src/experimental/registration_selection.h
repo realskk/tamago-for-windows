@@ -15,8 +15,8 @@ inline HRESULT selected_surface(ITfContext* context,TfEditCookie cookie,std::wst
     Ime::ComPtr<ITfRange> copy;
     hr=original->Clone(&copy);if(hr!=S_OK||!copy)return FAILED(hr)?hr:E_FAIL;
     std::wstring value;
-    while(value.size()<=WNN_REG_TEXT_LIMIT) {
-        wchar_t text[WNN_REG_TEXT_LIMIT+1];ULONG fetched=0;
+    while(value.size()<=WNN_REG_TEXT_LIMIT*2) {
+        wchar_t text[WNN_REG_TEXT_LIMIT*2+1];ULONG fetched=0;
         const auto capacity=static_cast<ULONG>(std::size(text)-value.size());
         hr=copy->GetText(cookie,TF_TF_MOVESTART,text,capacity,&fetched);
         if(hr!=S_OK)return FAILED(hr)?hr:E_FAIL;

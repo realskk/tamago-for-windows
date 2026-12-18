@@ -66,6 +66,9 @@ void submit() {
     auto surface=text(surface_id),reading=text(reading_id);
     auto target=static_cast<unsigned>(SendMessageW(item(target_id),CB_GETCURSEL,0,0));
     auto pos=static_cast<unsigned>(SendMessageW(item(pos_id),CB_GETCURSEL,0,0));
+    try {r::storage_surface(surface);}catch(const std::exception&){
+        status(L"Unicode文字を含む表記を登録できません。制御文字・不正な文字や、エスケープ後の128文字上限を確認してください。");return;
+    }
     auto payload=r::request(target,pos<app.details.size()?app.details[pos].index:WNN_REG_POS_ROOT,reading,surface);
     if(payload.empty()||target>=app.form.dictionaries.size()||pos>=app.details.size()) {
         status(L"表記と読みを128文字以内で入力してください。読みの空白や、改行は使えません。");return;
@@ -93,7 +96,10 @@ void poll() {
         status(reply->outcome_unknown?L"登録結果を確認できませんでした。自動では再登録しません。内容を控え、辞書を確認してください。":L"登録処理に失敗しました。自動では再登録しません。内容を控えてから閉じてください。");return;
     }
     wnn_registration_result result{};std::memcpy(&result,reply->payload.data(),sizeof(result));
-    if(result.status==WNN_REG_SAVED||result.status==WNN_REG_EXISTS){close();return;}
+    if(result.status==WNN_REG_SAVED||result.status==WNN_REG_EXISTS){
+        if(app.testing&&text(surface_id)!=wnn::unicode_escape::decode(L"<TUE1>榊<U+E0100>原<U+20BB7></TUE1>"))throw std::runtime_error("Registration rewrote original Unicode UI");
+        close();return;
+    }
     if(result.status==WNN_REG_SYNC_PENDING)status(L"登録・保存済み。共有は未完了です。Emacsのwnn-syncで送信待ちを確認してください。再登録は不要です。");
     else if(result.status==WNN_REG_SYNC_UNAVAILABLE)status(L"登録を受け付けられませんでした。Ubuntu-24.04の常駐Emacs・wnn-sync・ud接続を確認してください。この画面から自動では再登録しません。");
     else if(result.status==WNN_REG_SAVE_FAILED)status(L"単語はサーバーへ登録されましたが、保存に失敗しました。再登録せず、サーバー側を確認してください。");
@@ -114,7 +120,8 @@ LRESULT CALLBACK procedure(HWND window,UINT message,WPARAM w,LPARAM l) {
             control(L"STATIC",L"辞書設定を読み込んでいます…",0,status_id,20,224,485,66);
             control(L"BUTTON",app.preview?L"確認（辞書変更なし）":L"登録",BS_DEFPUSHBUTTON|WS_TABSTOP,IDOK,245,302,150,32);
             control(L"BUTTON",L"キャンセル",WS_TABSTOP,IDCANCEL,405,302,100,32);
-            for(int id:{surface_id,reading_id})SendMessageW(item(id),EM_SETLIMITTEXT,WNN_REG_TEXT_LIMIT,0);
+            SendMessageW(item(surface_id),EM_SETLIMITTEXT,WNN_REG_TEXT_LIMIT*2,0);
+            SendMessageW(item(reading_id),EM_SETLIMITTEXT,WNN_REG_TEXT_LIMIT,0);
             EnableWindow(item(IDOK),FALSE);SetTimer(window,1,30,nullptr);return 0;
         }
         if(message==WM_TIMER){
@@ -135,6 +142,8 @@ LRESULT CALLBACK procedure(HWND window,UINT message,WPARAM w,LPARAM l) {
                     SendMessageW(item(target_id),CB_SETCURSEL,0,0);SendMessageW(window,WM_COMMAND,MAKEWPARAM(target_id,CBN_SELCHANGE),0);
                     SendMessageW(item(pos_id),CB_SETCURSEL,1,0);
                     if(app.details[1].label!=L"サ行(する)&名詞")throw std::runtime_error("Compound POS selection");
+                    const auto unicode=wnn::unicode_escape::decode(L"<TUE1>榊<U+E0100>原<U+20BB7></TUE1>");
+                    SetWindowTextW(item(surface_id),unicode.c_str());
                     SetWindowTextW(item(reading_id),L"しけんたんご");
                     SendMessageW(window,WM_COMMAND,MAKEWPARAM(IDOK,BN_CLICKED),0);
                     SendMessageW(window,WM_COMMAND,MAKEWPARAM(IDOK,BN_CLICKED),0);
@@ -185,16 +194,19 @@ int worker(bool fixture,bool lost_ack=false) {
             prepared=code==0;
         }else if(h[4]==r::apply&&prepared&&!used) {
             used=true;r::Reader reader{data};auto target=reader.number(),pos=reader.number();auto reading=reader.string(),surface=reader.string();reader.padding();
-            wnn_registration_result result{};
-            if(fixture) {
+            wnn_registration_result result{};std::wstring stored;
+            try {stored=r::storage_surface(surface);}catch(const std::exception&){}
+            if(stored.empty()||!r::valid_text(reading)) {
+                // Rejected before a dictionary write or WnnSync request.
+            }else if(fixture) {
                 if(lost_ack)return 7;
                 const auto form=r::parse(r::fixture_metadata());
                 if(target<form.dictionaries.size()&&pos<form.dictionaries[target].positions.size()&&!form.dictionaries[target].positions[pos].category()&&r::valid_text(reading)&&r::valid_text(surface,true))result={WNN_REG_SAVED,0,0,1,0};
             }else {
                 const char* dictionary=wnn_registration_dictionary(context.get(),target);
                 result=r::dispatch(registration_mode,dictionary,
-                    [&]{return wnn_registration_add(context.get(),target,pos,reading.c_str(),surface.c_str());},
-                    [&]{return wnn::registration_bridge::submit(context.get(),target,pos,reading,surface);});
+                    [&]{return wnn_registration_add(context.get(),target,pos,reading.c_str(),stored.c_str());},
+                    [&]{return wnn::registration_bridge::submit(context.get(),target,pos,reading,stored);});
             }
             const auto* p=reinterpret_cast<const BYTE*>(&result);output.assign(p,p+sizeof(result));
         }else code=1;
@@ -253,7 +265,7 @@ int test() {
     if(wnn::registration_bridge::linux_path(L"C:\\Users\\skk\\登録 試験")!=L"/mnt/c/Users/skk/登録 試験")return 30;
     const wnn_registration_target target{"ud","127.0.0.1:0","/fixture/usr/skk/ud","skk"};
     const auto request=wnn::registration_bridge::request(L"00112233-4455-4677-8899-aabbccddeeff",L"fixture",target,L"名詞",L"しけん",L"試験\"\\");
-    if(request.find("\\u8a66\\u9a13\\u0022\\u005c")==std::string::npos||request.find("\"schema_version\":1")==std::string::npos)return 31;
+    if(request.find("\\u8a66\\u9a13\\u0022\\u005c")==std::string::npos||request.find("\"schema_version\":2")==std::string::npos)return 31;
     if(!FindResourceW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(201),RT_RCDATA)||!FindResourceW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(202),RT_RCDATA))return 32;
     const r::Invocation invocation{reinterpret_cast<HWND>(static_cast<UINT_PTR>(0x1234)),L"試験単語"};
     auto invocation_bytes=r::invocation(invocation);r::Invocation decoded;

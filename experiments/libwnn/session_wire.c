@@ -77,21 +77,9 @@ static int write_exact(const void *data, DWORD size) {
     return 1;
 }
 static int text(struct output *out, const w_char *value) {
-    char euc[4096]; wchar_t wide[1025];
-    unsigned i, size = 0, v, mask;
-    int length;
-    for (i = 0; value[i]; ++i) {
-        if (i >= 1024 || size > sizeof(euc) - 3) return 0;
-        v = value[i]; mask = v & 0x8080;
-        if (v < 0x80) euc[size++] = (char)v;
-        else if (mask == 0x8080) { euc[size++] = (char)(v >> 8); euc[size++] = (char)v; }
-        else if (mask == 0x0080) { euc[size++] = (char)0x8e; euc[size++] = (char)v; }
-        else if (mask == 0x8000) {
-            euc[size++] = (char)0x8f; euc[size++] = (char)((v >> 8) | 0x80); euc[size++] = (char)(v | 0x80);
-        } else return 0;
-    }
-    length = MultiByteToWideChar(20932, 0, euc, size, wide, 1024);
-    if (length <= 0) return 0;
+    wchar_t wide[1025];
+    int length=wnn_decode_text(value,wide,1025);
+    if(length<=0)return 0;
     number(out, length); append(out, wide, length * 2);
     return !out->failed;
 }

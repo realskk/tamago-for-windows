@@ -13,3 +13,9 @@
 歴史的な理由からソース・バイナリ・設定キーの一部には `wnn`、`experimental` という名前が残っています。製品名はTamago for Windowsです。公開用ソースの整理では、これらの内部名や既存利用者の設定先を変更していません。
 
 開発用のSSH接続、端末専用の配布ランチャー、調査結果、辞書・頻度の実データは、この公開用リポジトリへ持ち込みません。
+
+## Unicode保存表記
+
+`unicode_escape.h` がTUE1のencode/decodeを行います。登録UIからworkerへの入力は元のUnicode、workerから直接登録またはWnnSync adapterへの出力は保存表記です。WnnSync request schema 2の `surface_format=tue1-storage` はこの境界を明示します。adapterは通常のUnicode登録入口を再度呼ばず、既存のロック・記録・保存・送信経路へ保存表記を渡します。
+
+`session::Snapshot` は元の候補とIDを保持し、`make_view` は保存表記の同一性に基づく従来の整理の後で表示用コピーだけをdecodeします。ModelはUnicodeの表示・カーソル位置を扱い、確定と描画で同じ文字列を使います。選択・伸縮・学習要求はViewのslotsから元の候補番号へ戻し、表示文字列で再検索しません。変換結果を読みとして再送しません。

@@ -3,15 +3,20 @@
 #include "session_client.h"
 #include "word_registration.h"
 #include "registration_settings.h"
+#include "unicode_escape.h"
 namespace wnn::registration {
 constexpr uint32_t metadata=session::registration_metadata,apply=session::registration_apply;
 inline bool valid_text(const std::wstring& text,bool surface=false) {
-    if(text.empty()||text.size()>WNN_REG_TEXT_LIMIT)return false;
-    bool meaningful=false;
-    for(auto c:text) {
-        if(c<L' '||c==0x7f||(c>=0xd800&&c<=0xdfff))return false;
-        if(c==L' '||c==0x3000){if(!surface)return false;}else meaningful=true;
-    }
+    if(text.empty()||text.size()>WNN_REG_TEXT_LIMIT*2)return false;
+    bool meaningful=false;size_t at=0,n=0;
+    try {
+        while(at<text.size()) {
+            auto c=unicode_escape::take(text,at);
+            if(!unicode_escape::scalar(c)||++n>WNN_REG_TEXT_LIMIT)return false;
+            if(!surface&&(!WNN_EUC_LOOKUP(unicode,c)||c==L' '||c==0x3000))return false;
+            if(c!=L' '&&c!=0x3000)meaningful=true;
+        }
+    }catch(const std::exception&){return false;}
     return meaningful;
 }
 struct Reader {
@@ -83,6 +88,11 @@ inline std::vector<Choice> details(const Dictionary& dictionary,unsigned group) 
         if(parent==group)result.push_back({i,std::move(label)});
     }
     return result;
+}
+// Original Unicode enters this wire. Encoding belongs to the worker, exactly once.
+inline std::wstring storage_surface(const std::wstring& original) {
+    if(!valid_text(original,true))throw std::runtime_error("Invalid registration surface");
+    return unicode_escape::encode(original,WNN_REG_TEXT_LIMIT);
 }
 inline session::Bytes request(unsigned target,unsigned pos,const std::wstring& reading,const std::wstring& surface) {
     if(!valid_text(reading)||!valid_text(surface,true))return {};

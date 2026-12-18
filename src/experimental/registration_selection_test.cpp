@@ -39,7 +39,7 @@ private:
 };
 int main() {
     try {
-        for(auto value:{std::wstring(L"日本語"),std::wstring(L"Wnn Word"),std::wstring(128,L'a')}) {
+        for(auto value:{std::wstring(L"日本語"),std::wstring(L"Wnn Word"),std::wstring(128,L'a'),wnn::unicode_escape::decode(L"<TUE1><U+20BB7>野</TUE1>"),wnn::unicode_escape::decode(L"<TUE1>榊<U+E0100>原</TUE1>")}) {
             for(ULONG chunk:{1u,129u}) {
                 State state;Reading reading{value,chunk};auto context=ComPtr<SelectionContext>::make(state,reading);std::wstring out=L"old";
                 require(wnn::registration::selected_surface(context,42,out)==S_OK&&out==value,"whole selected surface preserved");

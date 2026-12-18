@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 #pragma once
 #include "session_client.h"
+#include "unicode_escape.h"
 #include "TextService.h"
 
 namespace wnn::learning {
@@ -59,7 +60,7 @@ public:
         for (size_t i = 0; i < selected.size(); ++i) {
             const auto& candidates = displayed->segments[i].candidates;
             if (selected[i] >= candidates.size()) return {};
-            expected += candidates[selected[i]].text;
+            expected += unicode_escape::decode(candidates[selected[i]].text);
             if (expected.size() > 4096) return {};
             session::number(choices, selected[i]);
         }

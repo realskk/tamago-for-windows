@@ -101,7 +101,7 @@ void scenario(const std::string& mode, const std::wstring& backend, const std::w
     }
     auto completion = service->test_completion();
     if (learns(mode)) {
-        require(state.text == chosen.text, "TSF confirms the displayed candidate");
+        require(state.text == wnn::unicode_escape::decode(chosen.text), "TSF confirms the displayed candidate");
         if (mode == "ascii") require(service->test_model().mode == wnn::Mode::ascii, "q arms ASCII after commit");
         if (mode == "new-reading") require(service->test_model().mode == wnn::Mode::reading, "new reading starts after old commit");
         service = nullptr; // UI の寿命が終わっても学習が完了する。
@@ -159,6 +159,8 @@ void local_tests() {
     for (const auto& mode : scenarios) {
         const auto event_path = folder + L"\\" + std::wstring(mode.begin(), mode.end()) + L".bin";
         scenario(mode, executable(L"wnn_confirmed_learning_test.exe"), L"--fixture normal " + quote(event_path), event_path, false);
+        const auto unicode_events=event_path+L".unicode";
+        scenario(mode,executable(L"wnn_confirmed_learning_test.exe"),L"--fixture unicode "+quote(unicode_events),unicode_events,false);
     }
     std::puts("ACTUAL_SERVICE_LEARNING_LOCAL_OK (mock TSF and backend)");
 }

@@ -37,21 +37,9 @@ struct wnn_registration_pos wnn_registration_pos(const struct wnn_registration *
 }
 /* Copy jlib's shared return buffer before any further RPC. */
 static int copy_name(const w_char *text,wchar_t *wide) {
-    char euc[384];w_char roundtrip[128];unsigned i,count=0;int length;
-    if(!text)return 0;
-    for(i=0;i<127&&text[i];i++) {
-        unsigned value=text[i],mask=value&0x8080;
-        if(value<0x80)euc[count++]=(char)value;
-        else if(mask==0x8080){euc[count++]=(char)(value>>8);euc[count++]=(char)value;}
-        else if(mask==0x0080){euc[count++]=(char)(unsigned char)0x8e;euc[count++]=(char)value;}
-        else if(mask==0x8000){euc[count++]=(char)(unsigned char)0x8f;euc[count++]=(char)((value>>8)|0x80);euc[count++]=(char)(value|0x80);}
-        else return 0;
-    }
-    if(!i||text[i])return 0;
-    length=MultiByteToWideChar(20932,0,euc,count,wide,127);
-    if(length<=0)return 0;wide[length]=0;
-    if(!wnn_encode_reading(wide,length,roundtrip,128)||wnn_Strcmp(roundtrip,text))return 0;
-    return 1;
+    w_char roundtrip[128];
+    int length=wnn_decode_text(text,wide,128);
+    return length>0 && wnn_encode_reading(wide,(unsigned)length,roundtrip,128) && !wnn_Strcmp(roundtrip,text);
 }
 static int load_branch(struct wnn_env *env,int dictionary,struct pos_tree *tree,
                        const wchar_t *branch,unsigned parent,unsigned depth) {

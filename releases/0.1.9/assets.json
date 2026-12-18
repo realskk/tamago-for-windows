@@ -1,0 +1,39 @@
+{
+  "version": "0.1.9",
+  "release_id": "a28c49c8ea3fa72acc711878040f6b05922b86ec0f3602229cd0a35f149006aa",
+  "assets": {
+    "TamagoForWindows-Setup-0.1.9.exe": "a592dbbd1c4725d2be9932aafbdca8470369d978aa329f5d6721bea6df455bf6",
+    "TamagoForWindows-Sources-0.1.9.zip": "b90aa92061087709b1d74fff02b7da3f279edaf1af202a22ca79e7068812de7c"
+  },
+  "native_tests": {
+    "x64_passed": 47,
+    "x64_skipped": 1,
+    "x86_passed": 43,
+    "x86_skipped": 1
+  },
+  "codec_reference_cases_per_architecture": 68,
+  "euc_scalars_and_bytes_matched": 13104,
+  "isolated_cross_client_test": {
+    "windows_registered_emacs_converted": 5,
+    "emacs_registered_windows_converted": 1,
+    "windows_architectures": [
+      "x64",
+      "x86"
+    ],
+    "restart_persistence": true,
+    "duplicate_no_write": true
+  },
+  "wnn_sync_bridge_ert_tests_passed": 2,
+  "source_kit_files_verified": 556,
+  "private_handoff_fixtures_included": false,
+  "installer_synthetic_tests_passed": true,
+  "inno_sandbox_install_hash_uninstall_passed": true,
+  "code_signed": false,
+  "production_installed": false,
+  "production_dictionaries_used_for_tests": false,
+  "github_published": false,
+  "dokuwiki_published": false,
+  "interactive_application_and_font_verification": "pending user confirmation",
+  "unicode_learning_verification": "Actual Service with mocked TSF/backend verifies original candidate slot; isolated Emacs verifies saved storage identity",
+  "taskbar_icon": "Deferred until next natural reboot; unchanged in this release"
+}

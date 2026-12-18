@@ -8,8 +8,8 @@ WindowsのTSFに対応し、32bit・64bitアプリでかな入力、漢字変換
 
 ## 導入
 
-配布するインストーラーは `TamagoForWindows-Setup-0.1.8.exe` です。
-[0.1.8のダウンロード（インストーラー・対応ソース・SHA256）](https://github.com/realskk/tamago-for-windows/releases/tag/v0.1.8)
+配布するインストーラーは `TamagoForWindows-Setup-0.1.9.exe` です。
+[0.1.9のダウンロード（インストーラー・対応ソース・SHA256）](https://github.com/realskk/tamago-for-windows/releases/tag/v0.1.9)
 
 詳しい導入説明は [DokuWikiの記事](https://www.sakaki.works/doku/doku.php?id=tamagoforwin) にも掲載しています。
 
@@ -29,6 +29,10 @@ Windows 10/11 x64向けです。主な実機確認はWindows 11で行ってい�
 候補一覧が開いているときのEnter／`C-m`は候補の選択と一覧の終了です。その後、もう一度Enter／`C-m`で入力全体を確定します。
 
 `C-i`／`C-o`で文節を縮める／伸ばす、`C-n`／`C-p`で候補を次／前へ、`M-f`／`M-b`で変換中の文節間を移動できます。`M-`はAltを表します。読み入力中の `M-k` はカタカナ化です。
+
+## Unicode文字の登録と変換
+
+補助平面の漢字や異体字セレクタを含む語も、通常の単語登録画面から登録できます。辞書には共通のTUE1表記で保存し、候補・変換中本文・確定結果はUnicodeへ戻します。Emacsと辞書を共有する場合は [tamago-unicode-escape](https://github.com/realskk/tamago-unicode-escape) との併用を推奨します。使い方・文字数制限・互換性は [Unicode文字の説明](docs/UNICODE.md) を参照してください。
 
 ## 構成と制約
 

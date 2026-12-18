@@ -44,7 +44,9 @@ inline std::wstring uuid() {
 inline std::string request(const std::wstring& id,const std::wstring& host,const wnn_registration_target& target,
                            const std::wstring& pos,const std::wstring& reading,const std::wstring& surface) {
     if(!registration::valid_text(reading)||!registration::valid_text(surface,true)||pos.empty()||pos.size()>127||pos.back()==L'/')throw std::runtime_error("Invalid bridge word");
-    return "{\"schema_version\":1,\"request_id\":"+json_string(id)+",\"operation\":\"add\",\"host\":"+json_string(host)
+    // A storage-only boundary: reject raw Unicode rather than double-encode it.
+    for(auto c:surface)if(!WNN_EUC_LOOKUP(unicode,static_cast<unsigned>(c)))throw std::runtime_error("Bridge requires EUC storage surface");
+    return "{\"schema_version\":2,\"surface_format\":\"tue1-storage\",\"request_id\":"+json_string(id)+",\"operation\":\"add\",\"host\":"+json_string(host)
         +",\"dictionary\":\"ud\",\"dictionary_path\":"+json_string(utf16(target.body))+",\"jserver\":"+json_string(utf16(target.server))
         +",\"reading\":"+json_string(reading)+",\"surface\":"+json_string(surface)+",\"part_of_speech\":"+json_string(pos)+"}\n";
 }

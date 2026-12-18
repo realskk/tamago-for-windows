@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 #pragma once
 #include "session_client.h"
+#include "unicode_escape.h"
 #include <algorithm>
 namespace wnn::session {
 // 表示上の同表記はまとめるが、接続内の候補番号を捨てない。
@@ -42,6 +43,9 @@ inline std::optional<View> make_view(std::shared_ptr<const Snapshot> snapshot) {
             // 同表記でも、サーバーが現在選択した辞書項目を優先する。
             if (i == segment.selected) { selected = index; slots[index] = i; }
         }
+        // Deduplicate by storage identity before making display-only copies.
+        // Distinct storage words with equal Unicode labels keep separate slots.
+        for(auto& value:values)value=unicode_escape::decode(value);
         view.choices.push_back(std::move(values)); view.slots.push_back(std::move(slots));
         view.selected.push_back(selected); view.reading_lengths.push_back(segment.reading_length);
     }

@@ -6,6 +6,7 @@
 #include <vector>
 #include "romaji.h"
 #include "resize_request.h"
+#include "unicode_escape.h"
 
 namespace wnn {
 enum class Mode { idle, reading, converted, ascii };
@@ -15,18 +16,8 @@ inline std::wstring katakana_text(std::wstring value) {
 }
 enum class Action { katakana, begin, left, right, home, end, next, previous, accept, cancel, backspace, erase, kill_end, character, ascii, wide_ascii, toggle, grow, shrink, segment_next, segment_previous };
 
-inline size_t next_character(const std::wstring& value, size_t pos) {
-    if (pos >= value.size()) return value.size();
-    const auto first = value[pos++];
-    if (first >= 0xd800 && first <= 0xdbff && pos < value.size() && value[pos] >= 0xdc00 && value[pos] <= 0xdfff) ++pos;
-    return pos;
-}
-inline size_t previous_character(const std::wstring& value, size_t pos) {
-    if (!pos) return 0;
-    const auto last = value[--pos];
-    if (last >= 0xdc00 && last <= 0xdfff && pos && value[pos - 1] >= 0xd800 && value[pos - 1] <= 0xdbff) --pos;
-    return pos;
-}
+inline size_t next_character(const std::wstring& value,size_t pos) {return unicode_escape::next(value,pos);}
+inline size_t previous_character(const std::wstring& value,size_t pos) {return unicode_escape::previous(value,pos);}
 
 class Model {
 public:
@@ -267,7 +258,7 @@ private:
         selected[segment] = index;
         const size_t length = choices[segment][index].size();
         const size_t limit = segment + 1 < choices.size() ? length - 1 : length;
-        cursor = span(segment).first + std::min(relative, limit);
+        cursor = span(segment).first + unicode_escape::floor(choices[segment][index],std::min(relative, limit));
     }
 };
 }
